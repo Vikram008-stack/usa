@@ -1,0 +1,14 @@
+
+!.env.example
+*.db
+*.db-shm
+*.db-wal
+*.zip
+.env
+.env.*
+.pytest_cache/
+.venv/
+.vercel/
+__pycache__/
+data/
+figma/

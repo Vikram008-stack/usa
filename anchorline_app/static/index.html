@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ANCHORLINE</title>
+<style>
+:root{--bg:#f4f6fa;--side:#ffffff;--card:#ffffff;--line:#e1e7ef;--info:#eaf2ff;--tx:#111a2b;--mut:#5c6b7f;--acc:#0f9d76;--bad:#d6394a;--warn:#b7791f;--blue:#2563eb}
+*{box-sizing:border-box}body{margin:0;font:13px/1.45 Inter,"Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--tx);display:flex;min-height:100vh}
+nav{width:232px;background:var(--side);border-right:1px solid var(--line);padding:26px 14px 14px;flex:none;display:flex;flex-direction:column;position:sticky;top:0;height:100vh;overflow:auto}
+.logo{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:.06em;font-size:15px;margin:0 4px 22px}.logo svg{width:22px;height:24px}
+.ws{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:9px 12px;margin-bottom:18px}.ws small{display:block;color:var(--mut);font-size:9.5px;letter-spacing:.08em}
+.sec{color:var(--mut);font-size:10px;letter-spacing:.08em;margin:6px 4px 6px}
+nav a{display:flex;justify-content:space-between;padding:9px 12px;color:var(--mut);text-decoration:none;border-radius:8px;margin-bottom:3px}
+nav a:hover{color:var(--tx)}nav a.on{background:rgba(15,157,118,.10);color:var(--acc);border:1px solid rgba(15,157,118,.25)}
+.eng{margin-top:auto;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:11px;color:var(--mut)}
+.eng b{display:block;color:var(--acc);font-weight:500;margin-bottom:4px}.eng.bad b{color:var(--bad)}
+.wrap{flex:1;min-width:0}
+.top{display:flex;justify-content:space-between;align-items:center;padding:20px 32px;color:var(--mut);font-size:12px;border-bottom:1px solid var(--line);background:var(--side)}
+.top .tr{display:flex;gap:18px;align-items:center}.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--acc);margin-right:6px}.dot.off{background:var(--mut)}.dot.bad{background:var(--bad)}
+.badge{background:#eaf2ff;color:var(--blue);border:1px solid #cfe0ff;padding:5px 10px;border-radius:6px;font-size:11px;letter-spacing:.03em}
+main{padding:26px 32px 40px;max-width:1260px}
+h1{font-size:28px;font-weight:600;margin:0 0 2px}.sub{color:var(--mut);margin:0 0 22px}.head{display:flex;justify-content:space-between;align-items:flex-start}
+h3{font-size:15px;margin:0 0 10px;font-weight:600}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:18px}.grid5{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:18px}
+.two{display:grid;grid-template-columns:2fr 1fr;gap:16px;margin-bottom:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.kpi span{color:var(--mut)}.kpi b{display:block;font-size:26px;font-weight:600;margin:4px 0 2px}.kpi small{font-size:11px}
+.g{color:var(--acc)}.r{color:var(--bad)}.a{color:var(--warn)}.b{color:var(--blue)}.m{color:var(--mut)}
+table{width:100%;border-collapse:collapse}th{color:var(--mut);font-weight:500;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;text-align:left;padding:6px 8px}
+td{padding:9px 8px;border-top:1px solid #eef2f7;vertical-align:top}tr.click{cursor:pointer}tr.click:hover,tr.sel{background:#f1f5fa}
+.chip{display:inline-block;padding:2px 9px;border-radius:5px;font-size:11px;background:#e3f6ef;color:var(--acc)}.chip.bad{background:#fde8ea;color:var(--bad)}.chip.warn{background:#fdf3dc;color:var(--warn)}.chip.blue{background:#eaf2ff;color:var(--blue)}
+.bar{height:5px;background:#e8edf4;border-radius:3px;margin:5px 0 12px}.bar i{display:block;height:100%;background:var(--acc);border-radius:3px}.bar i.bad{background:var(--bad)}.bar i.warn{background:var(--warn)}
+.row{display:flex;justify-content:space-between;gap:10px;padding:5px 0}.row span:first-child{color:var(--mut)}
+.pipe{display:flex;flex-direction:column;gap:6px}.pipe b{font-size:26px;font-weight:600}
+button,select,input,textarea{background:#f1f5fa;color:var(--tx);border:1px solid var(--line);border-radius:7px;padding:8px 12px;font:inherit}
+button.pri{background:var(--acc);color:#fff;font-weight:600;border:0;width:100%;padding:11px}button.danger{border-color:var(--bad);color:var(--bad)}
+.filters{display:flex;gap:10px;margin-bottom:16px}.filters input{flex:1}
+textarea{width:100%;height:320px;font:12px Consolas,monospace}
+.info{background:var(--info);color:var(--blue);padding:10px 12px;border-radius:8px;font-size:12px;margin:12px 0}
+.banner{padding:9px 14px;border-radius:8px;margin-bottom:14px;background:#fdf3dc;border:1px solid #f1dca3;color:var(--warn)}.banner.bad{background:#fde8ea;border-color:#f4c3c9;color:var(--bad)}
+.scroll{max-height:520px;overflow:auto}pre{background:#f8fafc;border:1px solid var(--line);padding:12px;border-radius:10px;overflow:auto;max-height:460px;font-size:12px}
+.big{font-size:54px;font-weight:600;color:var(--acc);line-height:1}.empty{color:var(--mut);padding:18px 0}
+@media(max-width:1100px){.grid4,.grid5,.two{grid-template-columns:1fr 1fr}nav{width:190px}}
+</style></head><body>
+<nav>
+ <div class="logo"><svg viewBox="0 0 22 24" fill="none" stroke="#0f9d76" stroke-width="2.4"><path d="M1 23 9 2h4l8 21"/></svg>ANCHORLINE</div>
+ <div class="ws"><small>TRADING WORKSPACE</small>US Equities</div>
+ <div class="sec">WORKSPACE</div><div id="menu"></div>
+ <div class="eng" id="eng">…</div>
+</nav>
+<div class="wrap"><div class="top"><div id="crumb"></div><div class="tr"><span id="mkt"></span><span id="clock"></span><span class="badge" id="modeb"></span></div></div><main id="main">Loading…</main></div>
+<script>
+const PAGES=[["command","Command Centre"],["news","News Intelligence"],["investment","Investment Analysis"],["risk","Risk Management"],["buy","Buy Decisions"],["positions","Positions & Exits"],["backtest","Backtesting Lab"],["brain","Master Brain"],["health","Data & System Health"],["audit","Decision Audit"]];
+const STAGE={news:"01",investment:"02",risk:"03",buy:"04"};
+const $=s=>document.querySelector(s),main=$("#main");let D=null,SEL={};
+const esc=v=>String(v??"—").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const n=(v,d=2)=>v==null||!isFinite(v)?"—":Number(v).toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d});
+const usd=(v,d=2)=>v==null||!isFinite(v)?"—":(v<0?"-":"")+"$"+n(Math.abs(v),d);
+const pc=(v,d=2)=>v==null||!isFinite(v)?"—":n(v*100,d)+"%";
+const sg=v=>v==null?"m":v>0?"g":v<0?"r":"m";
+const hm=t=>t?new Date(t).toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit",second:"2-digit"}):"—";
+async function api(p,o){const r=await fetch("/api/"+p,o);if(!r.ok)throw new Error(await r.text());return r.json()}
+const post=(p,b)=>api(p,{method:"POST",headers:{"Content-Type":"application/json","X-Anchorline":"1"},body:JSON.stringify(b||{})});
+const kpi=(l,v,s,c="b",vc="")=>`<div class="card kpi"><span>${esc(l)}</span><b class="${vc}">${v}</b><small class="${c}">${s}</small></div>`;
+const hd=(t,s,st)=>`<div class="head"><div><h1>${esc(t)}</h1><p class="sub">${esc(s)}</p></div>${st?`<span class="badge">Stage ${st} / 05</span>`:""}</div>`;
+const none=t=>`<div class="empty">${esc(t||"No records yet. Nothing is fabricated: this fills when the worker produces data.")}</div>`;
+function tbl(rows,cols,opt={}){if(!rows||!rows.length)return none();cols=cols.map(c=>typeof c==="string"?[c,c]:c);return`<div class="scroll"><table><tr>${cols.map(c=>`<th>${esc(c[1])}</th>`).join("")}</tr>${rows.map((r,i)=>`<tr class="${opt.click?"click":""} ${opt.sel===i?"sel":""}" data-i="${i}">${cols.map(c=>{const k=c[0];const v=r[k];return`<td>${c[2]?c[2](v,r):(typeof v==="object"&&v!==null?esc(JSON.stringify(v)):esc(v))}</td>`}).join("")}</tr>`).join("")}</table></div>`}
+const stChip=s=>`<span class="chip ${/^(REJECTED|BLOCKED)/.test(s)?"bad":/WAIT/.test(s)?"warn":""}">${esc((s||"").replace(/_/g," ").toLowerCase())}</span>`;
+const comp=(v,o=100)=>v==null?`<div class="row"><span>—</span><span>n/a</span></div>`:`<div class="bar"><i style="width:${Math.max(0,Math.min(100,v/o*100))}%"></i></div>`;
+function gem(g,id){const b=D.readonly?"":`<button id="gx" data-id="${esc(id)}" style="margin-top:8px">${g&&g.available?"Refresh":"Explain"} with Gemini</button>`;
+ if(!g||!g.available)return`<div class="info" style="color:var(--mut)"><b>Gemini reasoning</b> (advisory only)<br>${g&&g.reason?esc(g.reason):"Not generated yet."}<br>${b}</div>`;
+ return`<div class="info"><b>Gemini reasoning</b> · ${esc(g.model)} · <span class="chip ${g.verdict==="challenges"?"bad":g.verdict==="mixed"||g.verdict==="insufficient_information"?"warn":""}">${esc(g.verdict.replace(/_/g," "))}</span><p style="color:var(--tx)">${esc(g.reasoning)}</p>${g.key_risks.length?"<b>Risks</b><ul>"+g.key_risks.map(x=>`<li>${esc(x)}</li>`).join("")+"</ul>":""}${g.missing_information.length?"<b>Missing information</b><ul>"+g.missing_information.map(x=>`<li>${esc(x)}</li>`).join("")+"</ul>":""}<div class="m" style="font-size:11px">Advisory only. It cannot approve, size or place orders; the rules and the safety engine decide.</div>${b}</div>`}
+function gemBind(after){const b=$("#gx");if(b)b.onclick=async()=>{b.disabled=true;b.textContent="Asking Gemini…";try{const r=await post("news/"+encodeURIComponent(b.dataset.id)+"/explain");if(!r.available)alert("Gemini unavailable: "+r.reason)}catch(e){alert(e.message)}after()}}
+function parts(obj,labels){return Object.entries(obj||{}).map(([k,v])=>`<div class="row"><span>${esc(labels?.[k]||k.replace(/^(cq_|ev_)/,"").replace(/_/g," "))}</span><span>${v==null?"n/a":n(v,0)+" / 100"}</span></div>${comp(v)}`).join("")}
+
+async function shell(){D=await api("dashboard");
+ $("#mkt").innerHTML=`<span class="dot ${D.clock.open?"":"off"}"></span>Market ${D.clock.open?"open":"closed"}`;$("#clock").textContent=D.clock.et_time;
+ $("#modeb").textContent=D.mode==="B"?"LIVE SHADOW":D.mode==="C"?"PAPER TEST":D.mode==="D"?"PAPER AUTO":"RESEARCH";
+ const ok=D.worker.alive;$("#eng").className="eng "+(ok&&!D.kill_switch?"":"bad");
+ $("#eng").innerHTML=`<b><span class="dot ${ok&&!D.kill_switch?"":"bad"}"></span>${D.kill_switch?"Kill switch active":ok?"Engine operational":"Worker stopped"}</b>Last heartbeat ${D.worker.heartbeat_age_s==null?"never":Math.round(D.worker.heartbeat_age_s)+" s ago"}<br>${D.sources.length} data source(s) logged`}
+function menu(p){$("#menu").innerHTML=PAGES.map(([k,t],i)=>`${i===5?'<div class="sec" style="margin-top:14px">SYSTEM</div>':""}<a class="${k==p?"on":""}" href="#${k}"><span>${t}</span>${k==="news"&&D.unread_waiting?`<span class="m">${D.unread_waiting}</span>`:""}</a>`).join("");
+ $("#crumb").textContent="Workspace  /  "+(PAGES.find(x=>x[0]==p)||PAGES[0])[1]}
+
+function curve(c,start){if(!c||c.length<2)return none("Needs at least two closed positions to draw a realised equity curve.");
+ const W=640,H=200,P=6,xs=c.map((_,i)=>i),ys=c.map(p=>p.equity).concat([start]);const mn=Math.min(...ys),mx=Math.max(...ys),sp=mx-mn||1;
+ const X=i=>P+i/(c.length-1)*(W-2*P),Y=v=>H-P-(v-mn)/sp*(H-2*P);const pts=c.map((p,i)=>`${X(i)},${Y(p.equity)}`).join(" ");
+ return`<svg viewBox="0 0 ${W} ${H}" style="width:100%"><line x1="0" x2="${W}" y1="${Y(start)}" y2="${Y(start)}" stroke="#b6c2d1" stroke-dasharray="4 4"/><polygon points="${P},${H} ${pts} ${W-P},${H}" fill="rgba(15,157,118,.12)"/><polyline points="${pts}" fill="none" stroke="#0f9d76" stroke-width="2"/></svg><div class="m" style="font-size:11px">Realised equity only (no mark-to-market). Dashed line = starting capital. No benchmark is drawn because none is collected.</div>`}
+
+const R={
+async command(){const o=await api("overview"),P=D.portfolio;
+ let h=hd("Command Centre","Your autonomous trading operation, at a glance.");
+ if(D.kill_switch)h+=`<div class="banner bad">KILL SWITCH ACTIVE: no orders can be submitted.</div>`;
+ if(!D.worker.alive)h+=`<div class="banner">Worker is not running (no recent heartbeat). Start it with the worker command in the README. Nothing below is live.</div>`;
+ h+=`<div class="grid4">${kpi("Portfolio value",usd(P.equity),`${usd(P.equity-P.start)} (${pc((P.equity-P.start)/P.start)})`,sg(P.equity-P.start))}${kpi("Available cash",usd(P.cash),"Starting capital "+usd(P.start,0))}${kpi("Invested capital",usd(P.invested),P.open_count+" active positions")}${kpi("Realised P&L",usd(P.realised),"Unrealised "+usd(P.unrealised),sg(P.unrealised),sg(P.realised))}</div>`;
+ h+=`<div class="two"><div class="card"><h3>Portfolio performance</h3>${curve(D.equity_curve,P.start)}</div><div class="card"><h3>System health</h3>
+  <div class="row"><span>Market status</span><span class="${D.clock.open?"g":"m"}">${D.clock.open?"Regular hours":"Closed"}</span></div>
+  <div class="row"><span>Mode</span><span>${esc(D.mode)} · ${esc(D.mode_name)}</span></div>
+  <div class="row"><span>Portfolio drawdown</span><span class="${P.drawdown>0?"a":"g"}">${pc(P.drawdown)} / ${pc(D.limits.max_pilot_drawdown_pct,0)}</span></div>
+  <div class="row"><span>Data sources</span><span>${D.sources.filter(s=>s.all_ok).length} / ${D.sources.length} healthy</span></div>
+  <div class="row"><span>Kill switch</span><span class="${D.kill_switch?"r":"g"}">${D.kill_switch?"TRIGGERED":"Armed · not triggered"}</span></div>
+  <div class="m" style="margin-top:10px;font-size:11px">Simulation only. No real capital at risk.</div></div></div>`;
+ const names=["News Collection","Investment Analysis","Risk Clearance","Buy Decision","Exit Management"];
+ h+=`<h3>Opportunity pipeline</h3><div class="grid5">${D.pipeline.map((s,i)=>`<div class="card pipe"><span class="m"><span class="g">0${i+1}</span>&nbsp; ${names[i]}</span><span><b>${s.received}</b> <span class="m">${i==4?"positions":"received"}</span></span><small><span class="g">${s.approved} ${i==4?"closed":"approved"}</span> &nbsp;<span class="r">${s.rejected} rejected</span> &nbsp;<span class="a">${s.pending} ${i==4?"open":"pending"}</span></small></div>`).join("")}</div>`;
+ h+=`<div class="two"><div class="card"><h3>Active positions</h3>${tbl(D.open_positions,[["symbol","Symbol"],["qty","Position"],["entry_price","Avg. cost",v=>usd(v)],["last_price","Last price",v=>usd(v)],["pnl","Unrealised",(v,r)=>{const u=((r.last_price||r.entry_price)-r.entry_price)*r.qty;return`<span class="${sg(u)}">${usd(u)}</span>`}],["kind","Kind"]])}</div>
+  <div class="card"><h3>Engine activity</h3>${D.activity.length?D.activity.map(a=>`<div class="row"><span>${hm(a.received_at)}&nbsp; ${esc(a.symbol)}</span>${stChip(a.status)}</div>`).join(""):none()}</div></div>`;
+ if(!D.readonly)h+=`<div class="card" style="margin-bottom:18px"><h3>Controls</h3><div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><select id="mode">${["A","B","C","D"].map(m=>`<option ${m==D.mode?"selected":""}>${m}</option>`).join("")}</select><button id="setmode">Set mode</button><button id="ks" class="danger">${D.kill_switch?"Release kill switch":"Trip kill switch"}</button></div><p class="m" style="font-size:11px">A research · B live shadow (default) · C engineering paper test ($2,500 cap, typed arming phrase) · D autonomous paper (blocked until a validated, approved configuration exists).</p></div>`;
+ h+=`<div class="card"><h3>Historical zero-trade funnel (research data)</h3>${o.historical_funnel?tbl(Object.entries(o.historical_funnel.status_counts||{}).map(([k,v])=>({status:k,count:v})),[["status","Status"],["count","Events"]]):none()}</div>`;
+ main.innerHTML=h;
+ if(D.readonly)return;$("#setmode").onclick=async()=>{const m=$("#mode").value;let c="";if(m==="C")c=prompt("Type exactly: ARM ENGINEERING PAPER TEST")||"";try{await post("mode",{mode:m,confirm:c});show()}catch(e){alert(e.message)}};
+ $("#ks").onclick=async()=>{try{if(D.kill_switch){const c=prompt("Type: RELEASE KILL SWITCH");await post("kill-switch",{on:false,confirm:c})}else await post("kill-switch",{on:true,reason:"manual"});show()}catch(e){alert(e.message)}}},
+
+async news(){const all=await api("news?limit=500");const q=(SEL.q||"").toLowerCase();
+ const cats=[...new Set(all.map(r=>r.category).filter(Boolean))].sort(),sts=[...new Set(all.map(r=>r.status).filter(Boolean))].sort();
+ const rows=all.filter(r=>(!q||(r.symbol+" "+r.headline).toLowerCase().includes(q))&&(!SEL.cat||r.category===SEL.cat)&&(!SEL.st||r.status===SEL.st));
+ const pos=all.filter(r=>r.sentiment==="positive").length;
+ let h=hd("News Intelligence","The market moves on information. Find your edge.","01")+`<div class="grid4">${kpi("Articles ingested",all.length,"Classified by deterministic rules")}${kpi("High-signal events",all.filter(r=>r.news_score>=75).length,"News score ≥ 75","g")}${kpi("Positive sentiment",all.length?Math.round(pos/all.length*100)+"%":"—",pos+" positive","g")}${kpi("Awaiting confirmation",all.filter(r=>/WAIT/.test(r.status)).length,"Waiting for price confirmation","a")}</div>
+ <div class="filters"><input id="q" placeholder="Search ticker or headline…" value="${esc(SEL.q||"")}"><select id="cat"><option value="">All categories</option>${cats.map(c=>`<option ${c===SEL.cat?"selected":""}>${esc(c)}</option>`).join("")}</select><select id="st"><option value="">All statuses</option>${sts.map(c=>`<option ${c===SEL.st?"selected":""}>${esc(c)}</option>`).join("")}</select></div>
+ <div class="two" style="grid-template-columns:1.9fr 1fr"><div class="card"><h3>Live intelligence feed</h3>${tbl(rows.slice(0,40),[["symbol","Ticker / event",(v,r)=>`<b>${esc(v)}</b><br><span class="m">${esc(r.category||"")} ${esc(r.subcategory||"")}</span>`],["headline","Headline / source",(v,r)=>`${esc(v)}<br><span class="m">${esc(r.source)} · ${hm(r.published_at)}</span>`],["sentiment","Sentiment",v=>`<span class="chip ${v==="negative"?"bad":v==="positive"?"":"warn"}">${esc(v)}</span>`],["news_score","Score",v=>`<b class="${v>=75?"g":v>=50?"a":"r"}">${n(v,0)}</b>`]],{click:1,sel:SEL.i})}<div class="m" style="margin-top:8px">Showing ${Math.min(40,rows.length)} of ${rows.length} articles. Headlines are untrusted text and are shown escaped.</div></div><div class="card" id="detail">${none("Select an article to see its score breakdown and decision journey.")}</div></div>`;
+ main.innerHTML=h;
+ $("#q").oninput=e=>{SEL.q=e.target.value;clearTimeout(window._t);window._t=setTimeout(()=>{R.news();setTimeout(()=>{const i=$("#q");i.focus();i.setSelectionRange(1e3,1e3)},0)},250)};$("#cat").onchange=e=>{SEL.cat=e.target.value;R.news()};$("#st").onchange=e=>{SEL.st=e.target.value;R.news()};
+ main.querySelectorAll("tr.click").forEach(tr=>tr.onclick=async()=>{const r=rows[tr.dataset.i];SEL.i=+tr.dataset.i;const j=(await api("news/"+encodeURIComponent(r.event_id))).journey,s=j.stage1||{};
+  $("#detail").innerHTML=`<div class="m" style="font-size:10px;letter-spacing:.08em">EVENT INSIGHT</div><h2 style="margin:6px 0">${esc(r.symbol)}</h2><div style="font-size:16px;font-weight:600;margin-bottom:8px">${esc(r.headline)}</div><span class="chip blue">${esc(s.category)} / ${esc(s.subcategory)}</span>
+  <div class="card" style="margin:14px 0"><div class="row"><b>News score</b><b class="g" style="font-size:20px">${n(s.news_score,0)} / 100</b></div>${[["Source credibility","credibility"],["Catalyst materiality","materiality"],["Relevance","relevance"],["Confirmation","confirmation"],["Freshness","freshness"]].map(([l,k])=>`<div class="row"><span>${l}</span><span>${n(s[k],0)} / 100</span></div>`).join("")}</div>
+  <div class="m" style="font-size:10px;letter-spacing:.08em">DECISION</div><p>${stChip(j.status)}<br>${esc(j.reason)}</p><div class="m" style="font-size:11px">${esc(s.confidence_note)}</div>${gem(j.gemini,r.event_id)}<button class="pri" style="margin-top:12px" onclick="location.hash='#investment'">View investment analysis →</button>`;gemBind(()=>tr.click())})},
+
+async stagePage(name,title,sub,render){const rows=await api("stage/"+name),key={investment:"stage2",risk:"stage3",buy:"stage4"}[name];
+ const i=Math.min(SEL[name]||0,Math.max(rows.length-1,0)),r=rows[i];return{rows,r,key,i}},
+
+async investment(){const {rows,r,key,i}=await R.stagePage("investment"),ev=rows;
+ const waiting=rows.filter(x=>/WAIT/.test(x.status)).length,rej=rows.filter(x=>x.final_stage==="stage2"&&/^(REJ|BLOCK)/.test(x.status)).length,appr=rows.filter(x=>!["stage1","stage2"].includes(x.final_stage)).length;
+ let h=hd("Investment Analysis","From market catalyst to a high-conviction thesis.","02")+`<div class="grid4">${kpi("Opportunities evaluated",rows.length,"Events that reached stage 2")}${kpi("Approved for risk review",appr,"Passed the investment matrix","g")}${kpi("Rejected / blocked",rej,"At the investment stage","r")}${kpi("Pending evaluation",waiting,"Waiting for confirmation","a")}</div>`;
+ if(!r)h+=`<div class="card">${none()}</div>`;else{const s=r.stage2,c=s.comparable||{};
+  h+=`<div class="two" style="grid-template-columns:1.9fr 1fr"><div class="card"><div class="head"><div><h2 style="margin:0">${esc(r.symbol)}</h2><div class="m">${esc(r.headline)}</div></div>${stChip(r.status)}</div>
+  <h3 style="margin-top:16px">Comparable-event evidence</h3><div class="grid4" style="margin:0 0 10px">${kpi("Comparable events",c.n??"—","Prior exited trades")}${kpi("Expected net return",pc(c.exp_net,3),"Shrunk estimate",sg(c.exp_net),sg(c.exp_net))}${kpi("95% CI",c.ci_low==null?"—":pc(c.ci_low,2)+" … "+pc(c.ci_high,2),"Day-clustered bootstrap")}${kpi("Matrix decision",esc(s.matrix_decision),"Company "+esc(s.company_band)+" · event "+esc(s.event_band),"m")}</div>
+  <div class="m" style="font-size:12px">${esc(r.reason)}</div>${s.priced_in?`<div class="info">Priced-in check: previous close ${usd(s.priced_in.prev_close)} · first executable price ${usd(s.priced_in.first_executable_price)} · initial gap ${pc(s.priced_in.initial_gap)}</div>`:""}${gem(r.gemini,r.event_id)}</div>
+  <div class="card"><h3>Investment score</h3><div class="big">${n(s.investment_score,0)}<span class="m" style="font-size:18px"> / 100</span></div><div style="margin:12px 0 4px" class="m">Company quality ${n(s.company_score,0)} · Event ${n(s.event_score,0)}</div>${parts(s.event_parts)}<div class="m" style="font-size:11px">Company quality parts</div>${parts(s.company_parts)}</div></div>`}
+ h+=`<div class="card"><h3>Evaluation queue</h3>${tbl(rows,[["symbol","Symbol"],["headline","Catalyst"],["stage2","Investment score",v=>n(v?.investment_score,0)],["stage2","Event",v=>n(v?.event_score,0)],["status","Decision",v=>stChip(v)],["received_at","Updated",hm]],{click:1,sel:i})}</div>`;
+ main.innerHTML=h;gemBind(()=>R.investment());main.querySelectorAll("tr.click").forEach(tr=>tr.onclick=()=>{SEL.investment=+tr.dataset.i;R.investment()})},
+
+async risk(){const {rows,r,i}=await R.stagePage("risk"),P=D.portfolio,L=D.limits;
+ const cleared=rows.filter(x=>x.final_stage==="stage4").length,rej=rows.filter(x=>x.final_stage==="stage3"&&/^REJ/.test(x.status)).length;
+ let h=hd("Risk Management","Protect capital. Clear opportunities with discipline.","03")+`<div class="grid4">${kpi("Portfolio exposure",pc(P.exposure),"Invested / equity")}${kpi("Portfolio drawdown",pc(P.drawdown),"Hard stop at "+pc(L.max_pilot_drawdown_pct,0),"a","a")}${kpi("Risk-cleared opportunities",cleared,rej+" rejected at stage 3","g")}${kpi("Daily loss budget",usd(P.equity*L.max_daily_loss_pct),"2% of current equity")}</div>`;
+ let chk="";if(r){const s3=r.stage3,viol=(r.stage4?.safety_violations)||[],liq=s3.liquidity||{};
+  const row=(l,ob,ok)=>`<div class="row"><span>${ok===true?'<span class="g">✓</span>':ok===false?'<span class="r">✗</span>':'<span class="m">·</span>'}&nbsp; ${l}</span><span class="m">${ob}</span><span class="chip ${ok===false?"bad":""}">${ok===true?"Passed":ok===false?"Failed":"Not evaluated"}</span></div>`;
+  chk=`<div class="card"><div class="head"><h3>Pre-trade risk clearance</h3><span class="chip blue">${esc(r.symbol)}</span></div>${row("Risk class",esc(s3.class)+" · score "+n(s3.risk_score,0),/Low|Moderate/.test(s3.class))}${row("Average daily dollar volume",usd(liq.adv_usd,0)+" / ≥ $10,000,000",liq.adv_usd==null?null:liq.adv_usd>=L.min_adv_usd)}${row("Bid–ask spread",pc(liq.spread_pct,3)+" / ≤ 0.500%",liq.spread_pct==null?null:liq.spread_pct<=L.max_spread_pct)}${row("ATR volatility",pc(s3.volatility.atr_pct,2)+" daily",null)}${row("Safety engine",viol.length?esc(viol.join("; ")):"no violations",r.stage4?!viol.length:null)}<div class="info" style="${r.status==="QUALIFIED"?"":"color:var(--warn)"}">${esc(r.status)} · ${esc(r.reason)}</div></div>`}else chk=`<div class="card"><h3>Pre-trade risk clearance</h3>${none()}</div>`;
+ const bar=(l,v,lim,t)=>`<div class="row"><span>${l}</span><span class="b">${t}</span></div><div class="bar"><i class="${v/lim>.8?"warn":""}" style="width:${Math.min(100,v/lim*100)}%"></i></div>`;
+ h+=`<div class="two" style="grid-template-columns:1.9fr 1fr">${chk}<div class="card"><div class="head"><h3>Portfolio guardrails</h3><span class="chip">Locked</span></div>${bar("Open positions",P.open_count,L.max_positions,P.open_count+" / "+L.max_positions)}${bar("Drawdown limit",P.drawdown,L.max_pilot_drawdown_pct,pc(P.drawdown)+" / "+pc(L.max_pilot_drawdown_pct,0))}${bar("Single-stock cap",0,1,"≤ "+pc(L.max_single_stock_pct,0)+" of equity")}${bar("Sector cap",0,1,"≤ "+pc(L.max_sector_pct,0)+" of equity")}<div class="card" style="margin-top:6px"><div class="row"><b>Kill switch</b><span class="chip ${D.kill_switch?"bad":""}">${D.kill_switch?"Triggered":"Armed"}</span></div><div class="m" style="font-size:11px">New orders pause automatically if drawdown or daily loss limits are breached.</div></div></div></div>
+ <div class="card"><h3>Risk clearance queue</h3>${tbl(rows,[["symbol","Symbol"],["stage3","Risk level",v=>esc(v?.class)],["stage3","Risk score",v=>n(v?.risk_score,0)],["status","Decision",v=>stChip(v)],["reason","Reason"],["received_at","Evaluated",hm]],{click:1,sel:i})}</div>`;
+ main.innerHTML=h;main.querySelectorAll("tr.click").forEach(tr=>tr.onclick=()=>{SEL.risk=+tr.dataset.i;R.risk()})},
+
+async buy(){const {rows,r,i}=await R.stagePage("buy"),pos=await api("positions"),P=D.portfolio;
+ const today=new Date().toISOString().slice(0,10),opened=pos.open.concat(pos.closed).filter(p=>(p.entry_time||"").startsWith(today));
+ let h=hd("Buy Decisions","From approved conviction to precise execution.","04")+`<div class="grid4">${kpi("Positions opened today",opened.length,"Shadow or paper, by mode","g")}${kpi("Allocated today",usd(opened.reduce((a,p)=>a+p.qty*p.entry_price,0)),"Across "+opened.length+" orders")}${kpi("Rejected at allocation",rows.filter(x=>/^REJ/.test(x.status)&&x.final_stage==="stage4").length,"Sizing or buy-matrix rejections","r")}${kpi("Awaiting confirmation",rows.filter(x=>/WAIT/.test(x.status)).length,"Buy matrix: Wait","a")}</div>`;
+ if(r){const s=r.stage4,lim=s.sizing.limits,px=r.stage2?.priced_in?.first_executable_price,rr=px?(s.target_price-px)/(px-s.stop_price):null;
+  h+=`<div class="two" style="grid-template-columns:1.9fr 1fr"><div class="card"><div class="head"><h3>Allocation decision</h3>${stChip(r.status)}</div><h2 style="margin:4px 0">${esc(r.symbol)} <span class="chip">${esc(s.action)}</span></h2>
+  <div class="grid4" style="grid-template-columns:repeat(3,1fr);margin:10px 0">${kpi("News score",n(s.buy_parts.news,0)+" / 100","","g","g")}${kpi("Investment",n(s.buy_parts.investment,0)+" / 100","","g","g")}${kpi("Buy score",n(s.buy_score,0)+" / 100","","g","g")}</div>
+  <h3>Risk-adjusted position sizing</h3><div class="m" style="margin-bottom:6px">Size = the smallest of every limit below; the binding limit is highlighted. Final quantity is rounded down to whole shares.</div>${Object.entries(lim).map(([k,v])=>`<div class="row"><span>${esc(k.replace(/_/g," "))}${k===s.sizing.binding?' <span class="chip warn">binding</span>':""}</span><span>${usd(v)}</span></div>`).join("")}<div class="row"><b>Proposed quantity</b><b>${s.sizing.shares} shares</b></div><div class="row"><b>Estimated notional</b><b>${usd(s.sizing.final_notional)}</b></div></div>
+  <div class="card"><div class="head"><h3>Paper order preview</h3><span class="chip blue">${D.mode==="B"?"Shadow":"Paper"}</span></div><div class="big" style="font-size:34px;color:var(--tx)">${usd(s.sizing.final_notional)}</div><div class="m">${s.sizing.shares} shares × ${usd(px)} estimated entry</div>
+  <div class="row"><span>Strategy</span><span>${esc(s.strategy)}</span></div><div class="row"><span>Stop loss</span><span class="r">${usd(s.stop_price)}</span></div><div class="row"><span>Take profit</span><span class="g">${usd(s.target_price)}</span></div><div class="row"><span>Reward / risk</span><span class="g">${rr==null?"—":n(rr,2)+"×"}</span></div><div class="row"><span>Cash after fill</span><span>${usd(P.cash-s.sizing.final_notional)}</span></div>
+  <div class="info">${D.mode==="B"?"Live shadow: hypothetical fill only. No order is sent to any broker.":"Orders pass the mode gate and the deterministic safety engine before the paper broker."}</div></div></div>`}else h+=`<div class="card">${none()}</div>`;
+ h+=`<div class="card"><h3>Recent positions</h3>${tbl(opened.length?opened:pos.open.concat(pos.closed).slice(0,10),[["entry_time","Time",hm],["symbol","Symbol"],["kind","Kind"],["qty","Quantity"],["entry_price","Fill price",v=>usd(v)],["status","Status",v=>`<span class="chip">${esc(v)}</span>`]])}</div>`;
+ main.innerHTML=h},
+
+async positions(){const p=await api("positions");main.innerHTML=hd("Positions & Exits",p.note)+`<div class="card" style="margin-bottom:16px"><h3>Open</h3>${tbl(p.open,["symbol","kind","qty","entry_price","last_price","target_price","stop_price","deadline"])}</div><div class="card" style="margin-bottom:16px"><h3>Closed</h3>${tbl(p.closed,["symbol","kind","qty","entry_price","exit_price","exit_reason","pnl","exit_time"])}</div><div class="card"><h3>Broker orders</h3>${tbl(p.orders,["client_order_id","symbol","side","qty","status","filled_qty","filled_avg_price"])}</div>`},
+async backtest(){const b=await api("backtest");main.innerHTML=hd("Backtesting Lab","Read-only results of the validated research run.")+`<div class="banner">${b.caveats.map(esc).join("<br>")}</div><div class="card" style="margin-bottom:16px"><h3>Strategy comparison</h3>${tbl(b.strategy_comparison,Object.keys((b.strategy_comparison||[{}])[0]||{}))}</div><div class="card" style="margin-bottom:16px"><h3>Rubric validation</h3>${tbl(b.rubric_validation,Object.keys((b.rubric_validation||[{}])[0]||{}))}</div><div class="card" style="margin-bottom:16px"><h3>Chronological split performance</h3>${tbl(b.split_performance,Object.keys((b.split_performance||[{}])[0]||{}))}</div><div class="card"><h3>Selection record</h3><pre>${esc(JSON.stringify(b.run_meta,null,1))}</pre></div>`},
+async brain(){const [b,m]=await Promise.all([api("brain"),api("fin-matrix")]);
+ const RO=D.readonly;main.innerHTML=hd("Master Brain","Active version "+b.active._version+(RO?". Read-only view: edit, activate and roll back from the local app.":". Safety limits are locked and cannot be edited here."))+`${RO?"":`<div style="margin-bottom:14px"><a href="/api/brain/export.xlsx"><button>Export active (Excel)</button></a> <span class="m">PDF: reports/ANCHORLINE_Master_Brain_V2.pdf</span></div>`}<div class="card" style="margin-bottom:16px"><h3>Versions</h3>${tbl(b.versions,["version","status","created_at","author","note"])}${RO?"":`<div style="display:flex;gap:8px;margin-top:10px"><input id="rb" placeholder="version" size=6><button id="rbb">Roll back to version</button><input id="ac" placeholder="draft version" size=8><button id="acb">Activate draft</button></div>`}</div>
+ ${RO?"":`<div class="card" style="margin-bottom:16px"><h3>Edit (creates a draft; validated on the server)</h3><textarea id="cfg">${esc(JSON.stringify(Object.fromEntries(Object.entries(b.active).filter(([k])=>k[0]!="_")),null,1))}</textarea><div style="display:flex;gap:8px;margin-top:8px"><input id="note" placeholder="change note" size=40><button id="sv">Save as draft</button></div></div>`}
+ <div class="card" style="margin-bottom:16px"><h3>Change log</h3><div id="cl"></div></div><div class="card"><h3>Financial-results matrix (256 combinations)</h3><p class="m">Statistics appear only where real earnings events exist; blank = no observations.</p>${tbl(m,["eps","revenue","margin","guidance","direction","materiality","historical_n","avg_historical_return","probability_positive","data_completeness","decision"])}</div>`;
+ $("#cl").innerHTML=tbl(await api("brain/changelog"),["ts","actor","action","version","detail"]);
+ if(RO)return;$("#sv").onclick=async()=>{try{const r=await post("brain/draft",{config:JSON.parse($("#cfg").value),note:$("#note").value});alert("Saved draft v"+r.version);show()}catch(e){alert(e.message)}};
+ $("#acb").onclick=async()=>{try{await post("brain/activate/"+$("#ac").value);show()}catch(e){alert(e.message)}};$("#rbb").onclick=async()=>{try{await post("brain/rollback/"+$("#rb").value);show()}catch(e){alert(e.message)}}},
+async health(){const h=await api("health");main.innerHTML=hd("Data & System Health","Credentials are reported present/absent only.")+`<div class="grid4">${Object.entries(h.credentials_present).map(([k,v])=>kpi(k,v?"present":"missing","",v?"g":"r",v?"g":"r")).join("")}</div><div class="banner">${h.known_limits.map(esc).join("<br>")}</div><div class="card" style="margin-bottom:16px"><h3>Ingestion log</h3>${tbl(h.ingestion,["ts","source","ok","rows","detail"])}</div><div class="card" style="margin-bottom:16px"><h3>API errors</h3>${tbl(h.api_errors,["ts","source","message"])}</div><div class="card"><h3>Data coverage</h3>${tbl(h.data_coverage,Object.keys((h.data_coverage||[{}])[0]||{}))}</div>`},
+async audit(){const a=await api("audit");main.innerHTML=hd("Decision Audit","Every configuration change, mode change and decision.")+`<div class="card" style="margin-bottom:16px"><h3>Change log</h3>${tbl(a.change_log,["ts","actor","action","version","detail"])}</div><div class="card"><h3>Decisions</h3>${tbl(a.decisions,["received_at","symbol","status","stage","config_version"])}</div>`}
+};
+async function show(){const p=(location.hash||"#command").slice(1);try{await shell();menu(p);await (R[p]||R.command)()}catch(e){main.innerHTML=`<div class="banner bad">Backend error: ${esc(e.message)}</div>`}}
+addEventListener("hashchange",()=>{SEL={};show()});show();
+setInterval(()=>{if(["command","news","positions"].includes((location.hash||"#command").slice(1))&&!document.querySelector("textarea:focus,input:focus,select:focus"))show()},15000);
+</script></body></html>
