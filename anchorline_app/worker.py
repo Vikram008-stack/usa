@@ -5,6 +5,7 @@ Orders can only leave this process through execution.may_submit (mode gate + saf
 News text is untrusted DATA: it is only ever fed to deterministic regex rules, never to an LLM with tool access.
 """
 import json
+import os
 import time
 from datetime import datetime, timedelta, timezone
 
@@ -38,7 +39,8 @@ def fetch_news(symbols, since_iso, limit=50):
 
 def fetch_quote(sym):
     """Returns {price, bid, ask, spread_pct, data_age_s, prev_close, halted} or None (missing data is never zero)."""
-    j = get_json(QUOTE_URL.format(sym=sym), {"feed": "sip"}, alpaca_headers())
+    # Free Alpaca plans may not query recent SIP data (HTTP 403); IEX works. Set ALPACA_DATA_FEED=sip on a paid plan.
+    j = get_json(QUOTE_URL.format(sym=sym), {"feed": os.getenv("ALPACA_DATA_FEED", "iex")}, alpaca_headers())
     q, t, pb = j.get("latestQuote") or {}, j.get("latestTrade") or {}, j.get("prevDailyBar") or {}
     bid, ask, px = q.get("bp"), q.get("ap"), t.get("p")
     if not (bid and ask and px):

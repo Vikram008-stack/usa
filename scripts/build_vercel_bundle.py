@@ -25,9 +25,24 @@ for f in ("zero_trade_funnel.json", "_run_meta.json", "16_strategy_comparison.cs
     shutil.copy(ROOT / "data" / "master" / f, out / "data" / "master" / f)
 (out / "reports").mkdir()
 shutil.copy(ROOT / "reports" / "Anchorline_rubrics_and_matrices.xlsx", out / "reports" / "Anchorline_rubrics_and_matrices.xlsx")
-(out / "api" / "index.py").write_text(
-    "import os, sys\nsys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))\nos.environ['ANCHORLINE_READONLY'] = '1'\nfrom anchorline_app.api import app  # noqa: E402,F401\n")
+(out / "api" / "index.py").write_text('''import os, sys
+from urllib.parse import parse_qsl, urlencode
+sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
+os.environ["ANCHORLINE_READONLY"] = "1"
+from anchorline_app.api import app as _app  # noqa: E402
+
+
+async def app(scope, receive, send):
+    """Vercel rewrites every URL to /api/index and passes the real path as ?__p=<path>; restore it before routing."""
+    if scope["type"] == "http":
+        qs = parse_qsl(scope.get("query_string", b"").decode(), keep_blank_values=True)
+        p = next((v for k, v in qs if k == "__p"), None)
+        if p is not None:
+            path = "/" + p.lstrip("/")
+            scope = dict(scope, path=path, raw_path=path.encode(), query_string=urlencode([(k, v) for k, v in qs if k != "__p"]).encode())
+    await _app(scope, receive, send)
+''')
 (out / "requirements.txt").write_text("fastapi\npsycopg[binary]\npandas\nnumpy\nopenpyxl\nrequests\npython-dotenv\n")
-(out / "vercel.json").write_text('{"rewrites":[{"source":"/(.*)","destination":"/api/index"}]}\n')
+(out / "vercel.json").write_text('{"rewrites":[{"source":"/(.*)","destination":"/api/index?__p=$1"}]}\n')
 (out / ".vercelignore").write_text(".env\n*.env\n")
 print("bundle ready:", out, "files:", sum(1 for _ in out.rglob("*") if _.is_file()))

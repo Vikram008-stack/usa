@@ -91,3 +91,20 @@ def test_kill_switch_trips_on_reconciliation_mismatch():
     brain.ensure_initialised()
     w.tick()
     assert execution.kill_switch_on()
+
+
+def test_live_quote_uses_iex_by_default_and_parses_snapshot(monkeypatch):
+    from anchorline_app import worker as W
+    seen = {}
+
+    def fake(url, params, headers):
+        seen["params"] = params
+        return {"latestQuote": {"bp": 99.9, "ap": 100.1}, "latestTrade": {"p": 100.0, "t": "2026-12-08T18:49:27Z"}, "prevDailyBar": {"c": 99.0}}
+    monkeypatch.setattr(W, "get_json", fake)
+    monkeypatch.setattr(W, "alpaca_headers", lambda: {})
+    monkeypatch.delenv("ALPACA_DATA_FEED", raising=False)
+    q = W.fetch_quote("AAPL")
+    assert seen["params"] == {"feed": "iex"} and q["prev_close"] == 99.0 and abs(q["spread_pct"] - 0.002) < 1e-6
+    monkeypatch.setenv("ALPACA_DATA_FEED", "sip")
+    W.fetch_quote("AAPL")
+    assert seen["params"] == {"feed": "sip"}
