@@ -184,6 +184,18 @@ def stage_view(stage: str, limit: int = 200):
     return J(out)
 
 
+@app.get("/api/prices/{symbol}")
+def prices_route(symbol: str):
+    from . import prices
+    sym = symbol.upper()
+    if not prices.SYMBOL_RE.match(sym):
+        raise HTTPException(400, "invalid symbol")
+    p = prices.payload(sym)
+    if p is None:
+        raise HTTPException(404, "no price history for this symbol")
+    return J(p)
+
+
 @app.get("/api/positions")
 def positions():
     return J({"open": rows("SELECT * FROM positions WHERE status='open' ORDER BY entry_time DESC"),
@@ -315,6 +327,28 @@ def approve(body: dict = Body(...)):
 # ------------------------------------------------------------------ read-only deployment: remove EVERY mutating route
 if READONLY:
     app.router.routes = [r for r in app.router.routes if "POST" not in (getattr(r, "methods", None) or ()) and not str(getattr(r, "path", "")).endswith("export.xlsx")]
+
+# ------------------------------------------------------------------ help chatbot (text only: no tools, no state changes; allowed on the read-only deployment)
+def chat_guard(request: Request, x_anchorline: str = Header(default="")):
+    if x_anchorline != "1":
+        raise HTTPException(403, "missing X-Anchorline header")
+    origin = request.headers.get("origin")
+    host = request.headers.get("host", "")
+    if origin and origin.split("://", 1)[-1].split("/")[0] != host:
+        raise HTTPException(403, "cross-origin request refused")
+
+
+@app.post("/api/chat", dependencies=[Depends(chat_guard)])
+def chat_endpoint(request: Request, body: dict = Body(...)):
+    from . import chat
+    fwd = request.headers.get("x-forwarded-for", "")
+    client = (fwd.split(",")[0].strip() or (request.client.host if request.client else "?"))
+    why = chat.allow(client)
+    if why:
+        return JSONResponse({"ok": False, "reason": why}, status_code=429)
+    r = chat.ask(str(body.get("question", "")), body.get("history"), body.get("event_id"))
+    return JSONResponse(r, status_code=200 if r.get("ok") else 503)
+
 
 # ------------------------------------------------------------------ frontend
 if STATIC.exists():

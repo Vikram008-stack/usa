@@ -19,7 +19,7 @@ def ro_app(monkeypatch):
 
 def test_no_mutating_route_survives(ro_app):
     bad = [r.path for r in ro_app.app.router.routes if "POST" in (getattr(r, "methods", None) or ()) or str(getattr(r, "path", "")).endswith("export.xlsx")]
-    assert bad == []
+    assert bad == ["/api/chat"]  # the text-only help chatbot is the single POST route; it has no tools and cannot change state
 
 
 @pytest.mark.parametrize("path", ["/api/mode", "/api/kill-switch", "/api/approve-strategy", "/api/brain/draft", "/api/brain/activate/1", "/api/news/x/explain"])

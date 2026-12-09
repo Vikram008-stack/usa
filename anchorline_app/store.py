@@ -87,14 +87,40 @@ def tx():
 PG_URL_ENV = "ANCHORLINE_PG_URL"   # set ONLY on the read-only cloud deployment (never the worker's DATABASE_URL)
 
 
-def _pg_rows(sql, args):
-    """Read-only Postgres path for the Vercel deployment. jsonb columns are returned as JSON strings so callers behave as with SQLite."""
+_pg_conn = None
+_pg_lock = threading.Lock()
+
+
+def _pg_connect():
     import psycopg
     from psycopg.rows import dict_row
+    c = psycopg.connect(os.environ[PG_URL_ENV], connect_timeout=10, row_factory=dict_row, autocommit=True)
+    c.read_only = True  # every statement runs READ ONLY; the deployment also uses a SELECT-only database role (defence in depth)
+    return c
+
+
+def _pg_rows(sql, args):
+    """Read-only Postgres path for the Vercel deployment. The connection is reused across queries and warm invocations
+    (opening one per query cost ~2 s of round trips each); it reconnects once if the pooler dropped it.
+    jsonb columns are returned as JSON strings so callers behave as with SQLite."""
+    global _pg_conn
     sql = sql.replace("?", "%s")
-    with psycopg.connect(os.environ[PG_URL_ENV], connect_timeout=10, row_factory=dict_row) as c:
-        c.read_only = True  # BEGIN READ ONLY; the deployment also uses a SELECT-only database role (defence in depth)
-        rows = c.execute(sql, tuple(args)).fetchall()
+    with _pg_lock:
+        for attempt in (1, 2):
+            try:
+                if _pg_conn is None or _pg_conn.closed:
+                    _pg_conn = _pg_connect()
+                rows = _pg_conn.execute(sql, tuple(args)).fetchall()
+                break
+            except Exception:
+                try:
+                    if _pg_conn is not None:
+                        _pg_conn.close()
+                except Exception:
+                    pass
+                _pg_conn = None
+                if attempt == 2:
+                    raise
     return [{k: (json.dumps(v) if isinstance(v, (dict, list)) else v) for k, v in r.items()} for r in rows]
 
 

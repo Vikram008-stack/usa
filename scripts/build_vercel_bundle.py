@@ -11,7 +11,7 @@ if out.exists():
 (out / "api").mkdir(parents=True)
 (out / "anchorline").mkdir()
 (out / "anchorline_app").mkdir()
-for f in ("api.py", "store.py", "brain.py", "safety.py", "execution.py", "fin_matrix.py"):
+for f in ("api.py", "store.py", "brain.py", "safety.py", "execution.py", "fin_matrix.py", "chat.py", "prices.py"):
     shutil.copy(ROOT / "anchorline_app" / f, out / "anchorline_app" / f)
 (out / "anchorline_app" / "__init__.py").write_text("")
 shutil.copytree(ROOT / "anchorline_app" / "static", out / "anchorline_app" / "static")
@@ -43,6 +43,6 @@ async def app(scope, receive, send):
     await _app(scope, receive, send)
 ''')
 (out / "requirements.txt").write_text("fastapi\npsycopg[binary]\npandas\nnumpy\nopenpyxl\nrequests\npython-dotenv\n")
-(out / "vercel.json").write_text('{"rewrites":[{"source":"/(.*)","destination":"/api/index?__p=$1"}]}\n')
+(out / "vercel.json").write_text('{"regions":["bom1"],"rewrites":[{"source":"/(.*)","destination":"/api/index?__p=$1"}]}\n')
 (out / ".vercelignore").write_text(".env\n*.env\n")
 print("bundle ready:", out, "files:", sum(1 for _ in out.rglob("*") if _.is_file()))
