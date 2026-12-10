@@ -80,6 +80,30 @@ def _alive_limit(hb) -> float:
     return max(120.0, 3 * iv)
 
 
+from . import access, views  # noqa: E402
+
+app.middleware("http")(access.middleware)
+app.include_router(views.router)
+
+
+@app.get("/api/v2/me")
+def me(request: Request):
+    w = request.state.who
+    return J({"role": w["role"], "name": w.get("name"), "open_mode": bool(w.get("open")), "family": w.get("family") if w["role"] == "family" else None})
+
+
+@app.get("/api/v2/shell")
+def v2_shell():
+    w = views.worker_state()
+    return J({"readonly": READONLY, "clock": _market_clock(), "mode": execution.get_mode(), "kill_switch": execution.kill_switch_on(), "limits": safety.SAFETY_LOCKED,
+              "worker": {"alive": w["running"], "cloud_verified": w["cloud_verified"], "location": w["location"]}})
+
+
+@app.get("/api/v2/my-portfolio")
+def my_portfolio(request: Request):
+    return J(access.family_view(request.state.who, views.portfolio_state()))
+
+
 @app.get("/api/overview")
 def overview():
     hb = rows("SELECT * FROM worker_heartbeat")
@@ -125,7 +149,7 @@ def dashboard():
     for i, s in enumerate(order):
         received = sum(st.get(x, 0) for x in order[i:])
         rej = sum(n for (stg, sts), n in bad.items() if stg == s and sts.startswith(("REJECTED", "BLOCKED", "QUARANTINED")))
-        pend = sum(n for (stg, sts), n in bad.items() if stg == s and sts == "WAITING_CONFIRMATION")
+        pend = sum(n for (stg, sts), n in bad.items() if stg == s and sts in ("WAITING_CONFIRMATION", "WATCHLIST"))
         pipe.append({"stage": s, "received": received, "rejected": rej, "pending": pend, "approved": received - rej - pend})
     pipe.append({"stage": "stage5", "received": len(openp) + len(closed), "rejected": 0, "pending": len(openp), "approved": len(closed)})
     hb = rows("SELECT * FROM worker_heartbeat")

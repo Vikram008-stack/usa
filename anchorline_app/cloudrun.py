@@ -69,6 +69,7 @@ def main() -> int:
     try:
         res = cloud_sync.push_all(connect=pg.connect, delta=hydrate.delta(run_start, base))
         store.state_set("last_sync", {"ts": store.now(), "ok": True, "rows": sum(res.values())})
+        store.state_set("last_cloud_run", {"ts": store.now(), "run_id": os.getenv("GITHUB_RUN_ID"), "ok": True, "new_events": n, "mode": "B"})
         w.write_heartbeat(n, c, why)
         res2 = cloud_sync.push_all(connect=pg.connect, delta={t: None for t in cloud_sync.TABLES if t not in ("engine_state", "worker_heartbeat")})
     except Exception as e:
