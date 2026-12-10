@@ -212,9 +212,9 @@ def run_pipeline(a: dict, market: dict, portfolio: safety.Portfolio, cfg: dict, 
     if r.stage2_decision == "Wait":
         return _finish(j, "WAITING_CONFIRMATION", f"investment matrix: Wait (company {r.company_band}/event {r.event_band})", stage="stage2")
     if r.stage2_decision not in ("Priority candidate", "Standard candidate", "Candidate with additional checks"):
-        return _finish(j, "REJECTED_LOW_SCORE", f"investment matrix: {r.stage2_decision} (company {r.company_band}/event {r.event_band})", stage="stage2")
+        return _watch_or(j, cfg, s1, cq, r, "REJECTED_LOW_SCORE", f"investment matrix: {r.stage2_decision} (company {r.company_band}/event {r.event_band})")
     if not (cs["exp_net"] > 0):
-        return _finish(j, "REJECTED_NEGATIVE_EXPECTANCY", f"expected net return {cs['exp_net']*100:.3f}% from {cs['n']} comparable events (CI {cs['ci_low']*100:.2f}% to {cs['ci_high']*100:.2f}%)", stage="stage2")
+        return _watch_or(j, cfg, s1, cq, r, "REJECTED_NEGATIVE_EXPECTANCY", f"expected net return {cs['exp_net']*100:.3f}% from {cs['n']} comparable events (CI {cs['ci_low']*100:.2f}% to {cs['ci_high']*100:.2f}%)")
     # ---- stage 3 (risk) with live spread
     strat = cfg["stage5"]["strategies"][cfg["stage5"]["selected_strategy"]]
     prop = safety.Proposal(a["symbol"], sector, market["price"], 0.0, strat["stop"], rc["adv_usd"], market.get("spread_pct"), market.get("data_age_s"), market.get("halted", False))
@@ -249,6 +249,23 @@ def run_pipeline(a: dict, market: dict, portfolio: safety.Portfolio, cfg: dict, 
     if violations:
         return _finish(j, "REJECTED_RISK", "; ".join(violations), stage="stage4")
     return _finish(j, "QUALIFIED", f"{action} allocation, {sizing['shares']} shares", stage="stage4")
+
+
+WATCH_DEFAULTS = {"min_company": 50.0, "min_event": 47.0, "min_news": 65.0}
+
+
+def watch_ok(news_score, company_score, event_score, distressed, cfg=None):
+    """Relaxed research SHORTLIST (watchlist): positive-news events whose company and event scores clear lenient floors. It is NOT a trade signal."""
+    w = {**WATCH_DEFAULTS, **((cfg or {}).get("stage2", {}).get("watchlist") or {})}
+    return (not distressed) and news_score >= w["min_news"] and company_score >= w["min_company"] and event_score >= w["min_event"]
+
+
+def _watch_or(j, cfg, s1, cq, r, status, reason):
+    """Stage-2 rejection that still clears the lenient shortlist floors becomes WATCHLIST. The strict gates (matrix, positive expected net return, risk,
+    safety limits) are untouched, so nothing on the watchlist can be traded: it only shows what the engine is following and why it is not trade-ready."""
+    if watch_ok(s1["news_score"], float(cq["company_score"]), float(r.event_score), bool(cq["distressed"]), cfg):
+        return _finish(j, "WATCHLIST", f"shortlisted for research (company {float(cq['company_score']):.0f}, event {float(r.event_score):.0f}); NOT trade-ready: {reason}", stage="stage2")
+    return _finish(j, status, reason, stage="stage2")
 
 
 def _finish(j, status, reason, stage):

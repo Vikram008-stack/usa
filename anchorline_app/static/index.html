@@ -218,6 +218,15 @@ function workerHealth(){const w=D.worker||{},d=w.detail||{},age=w.heartbeat_age_
  <div class="m" style="font-size:11px;margin-top:6px">${d.interval_s&&d.interval_s>60?`Scheduled cloud runs, one every ~${Math.round(d.interval_s/60)} min (GitHub may delay a run by several minutes). Runs without your laptop.`:"The worker polls news every 30 s."}</div></div>`}
 const GC={A:"#2e7d32",B:"#558b2f",C:"#f9a825",D:"#ef6c00",F:"#c62828"};
 const gbadge=g=>`<span style="display:inline-block;min-width:26px;text-align:center;padding:2px 8px;border-radius:6px;font-weight:700;color:#fff;background:${GC[g]||"#888"}">${esc(g||"—")}</span>`;
+async function shortlistCard(){let S=null;try{S=await api("shortlist")}catch(e){}
+ if(!S)return "";const it=S.items,f=S.funnel||{},tot=Object.values(f).reduce((a,b)=>a+b,0),wl=(f.WATCHLIST||0)+(f.WAITING_CONFIRMATION||0)+(f.QUALIFIED||0),stale=S.prices_asof;
+ const chip=x=>x.status==="QUALIFIED"?'<span class="chip ok">trade candidate</span>':x.status==="WAITING_CONFIRMATION"?'<span class="chip warn">waiting</span>':'<span class="chip">watchlist</span>';
+ const rowsH=it.slice(0,12).map(x=>`<tr><td><b>${esc(x.symbol)}</b></td><td style="max-width:360px">${esc((x.headline||"").slice(0,110))}<br><span class="m">${esc(x.category||"")} · ${esc((x.received_at||"").slice(0,16).replace("T"," "))} UTC</span></td><td>${x.company_score==null?"-":Math.round(x.company_score)} / ${x.event_score==null?"-":Math.round(x.event_score)}</td><td>${x.exp_net_pct==null?"-":x.exp_net_pct+"%"}<br><span class="m">${x.comparable_n||0} past events</span></td><td>${chip(x)}</td></tr>`).join("");
+ return `<div class="card" style="margin-bottom:18px"><h3>Shortlist: what the engine is following</h3>
+  <p>Of <b>${tot}</b> news items read, <b>${wl}</b> cleared the screens and are on the shortlist. A <b>watchlist</b> name passed the relaxed research floors (positive news score 65+, company score 50+, event score 47+). It is <b>not a trade signal</b>: a position is only simulated if the strict checks also pass (history must show a positive expected return after costs, risk and safety limits).</p>
+  ${stale?`<p class="m">Price/fundamental data last refreshed: <b>${esc(stale)}</b>${(Date.now()-new Date(stale))/864e5>3?' (stale: company scores use older data)':""}.</p>`:""}
+  ${it.length?`<div class="scroll"><table><tr><th>Stock</th><th>News</th><th>Company / event score</th><th>Expected return from similar past events</th><th>Status</th></tr>${rowsH}</table></div>`:'<p class="m">Nothing shortlisted yet: new items appear here as soon as the engine reads qualifying news.</p>'}
+  <p class="m">What this is for: it reads US-stock news all market day, screens it in five stages, and shows what is worth a look. It only trades in simulation.</p></div>`}
 async function scanMap(){let T=null;try{T=await api("scan-timeline")}catch(e){}
  if(!T||!T.hours.length)return `<div class="card" style="margin-bottom:18px"><h3>Scan time map</h3><p class="m">No scans recorded yet.</p></div>`;
  const S=T.summary,mx=Math.max(1,...T.hours.map(x=>x.scanned)),days={};T.hours.forEach(x=>{(days[x.hour.slice(0,10)]=days[x.hour.slice(0,10)]||{})[+x.hour.slice(11,13)]=x});
@@ -258,6 +267,7 @@ async action(){const o=await api("overview"),P=D.portfolio;
   <div class="card"><h3>Engine activity</h3>${D.activity.length?D.activity.map(a=>`<div class="row"><span>${hm(a.received_at)}&nbsp; ${esc(a.symbol)}</span>${stChip(a.status)}</div>`).join(""):none()}</div></div>`;
  if(!D.readonly)h+=`<div class="card" style="margin-bottom:18px"><h3>Controls</h3><div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><select id="mode">${["A","B","C","D"].map(m=>`<option ${m==D.mode?"selected":""}>${m}</option>`).join("")}</select><button id="setmode">Set mode</button><button id="ks" class="danger">${D.kill_switch?"Release kill switch":"Trip kill switch"}</button></div><p class="m" style="font-size:11px">A research · B live shadow (default) · C engineering paper test ($2,500 cap, typed arming phrase) · D autonomous paper (blocked until a validated, approved configuration exists).</p></div>`;
  h+=workerHealth();
+ h+=await shortlistCard();
  h+=await scanMap();
  h+=await reportCards();
  h+=`<div class="card"><h3>Historical zero-trade funnel (research data)</h3>${o.historical_funnel?hbars(Object.entries(o.historical_funnel.status_counts||{}).sort((a,b)=>b[1]-a[1]).map(([k,v])=>({l:k.replace(/_/g," ").toLowerCase(),v,c:/QUAL|APPROV/.test(k)?CL.g:CL.m})),{lw:30}):none()}</div>`;

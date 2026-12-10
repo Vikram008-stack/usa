@@ -140,6 +140,27 @@ def dashboard():
               "unread_waiting": sum(n for (stg, sts), n in bad.items() if sts == "WAITING_CONFIRMATION")})
 
 
+@app.get("/api/shortlist")
+def shortlist():
+    """What the engine is following right now: events that cleared the (lenient) research floors or are waiting for confirmation, newest first."""
+    out = []
+    for r in rows("SELECT event_id, symbol, headline, received_at, status, journey FROM news_events WHERE status IN ('WATCHLIST','WAITING_CONFIRMATION','QUALIFIED') ORDER BY received_at DESC LIMIT 40"):
+        j = json.loads(r["journey"] or "{}")
+        s1, s2 = j.get("stage1") or {}, j.get("stage2") or {}
+        cmp_ = s2.get("comparable") or {}
+        out.append({"event_id": r["event_id"], "symbol": r["symbol"], "headline": r["headline"], "received_at": r["received_at"], "status": r["status"],
+                    "category": s1.get("subcategory"), "news_score": s1.get("news_score"), "company_score": s2.get("company_score"), "event_score": s2.get("event_score"),
+                    "exp_net_pct": None if cmp_.get("exp_net") is None else round(cmp_["exp_net"] * 100, 3), "comparable_n": cmp_.get("n"), "reason": j.get("reason")})
+    try:
+        last = rows("SELECT MAX(d) AS d FROM price_daily")
+    except Exception:
+        last = []   # the local database has no price_daily (it lives in the research files)
+    funnel = {}
+    for r in rows("SELECT status, COUNT(*) AS n FROM news_events GROUP BY status"):
+        funnel[r["status"]] = r["n"]
+    return J({"items": out, "funnel": funnel, "prices_asof": str(last[0]["d"]) if last and last[0]["d"] else None})
+
+
 @app.get("/api/scan-timeline")
 def scan_timeline():
     """Hour-by-hour map (IST) from the first scan to now: polls made, articles scanned, events created. Hours with no poll = worker not running."""

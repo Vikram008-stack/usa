@@ -130,7 +130,7 @@ class Worker:
             j = decision.run_pipeline(a, market, port, cfg)
         j["event_id"] = eid
         # advisory second opinion only for events that survived stage 1 (saves quota); it can never change j["status"]
-        if self.advisor and j.get("final_stage") != "stage1" and j["status"] in ("QUALIFIED", "WAITING_CONFIRMATION", "REJECTED_NEGATIVE_EXPECTANCY", "REJECTED_RISK"):
+        if self.advisor and j.get("final_stage") != "stage1" and j["status"] in ("QUALIFIED", "WAITING_CONFIRMATION", "WATCHLIST", "REJECTED_NEGATIVE_EXPECTANCY", "REJECTED_RISK"):
             j["gemini"] = self.advisor(j)
         self._store(a, j)
         if j["status"] == "QUALIFIED":

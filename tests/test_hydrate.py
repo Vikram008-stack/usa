@@ -82,3 +82,13 @@ def test_pooler_normalisation():
     u = pg.normalize("postgresql://postgres:p%40ss@db.abcdef.supabase.co:5432/postgres")
     assert "pooler.supabase.com" in u and "postgres.abcdef:" in u and "p%40ss" in u
     assert pg.normalize("postgresql://x:y@aws-0-ap-south-1.pooler.supabase.com:5432/postgres").startswith("postgresql://x:y@aws-0")
+
+
+def test_watchlist_floors_only_relax_the_shortlist():
+    from anchorline_app import decision
+    assert decision.watch_ok(70, 55, 48, False)                      # clears all three floors
+    assert not decision.watch_ok(70, 55, 46, False)                  # event score below 47
+    assert not decision.watch_ok(70, 49, 60, False)                  # company score below 50
+    assert not decision.watch_ok(60, 70, 60, False)                  # news score below 65
+    assert not decision.watch_ok(80, 80, 80, True)                   # distressed companies never shortlisted
+    assert decision.watch_ok(60, 40, 40, False, {"stage2": {"watchlist": {"min_news": 55, "min_company": 35, "min_event": 35}}})
