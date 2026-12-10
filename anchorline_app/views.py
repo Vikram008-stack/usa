@@ -347,7 +347,7 @@ def reports(request: Request = None):
         daily.append({"day": r["day"], "generated_at": r["generated_at"], "final": s.get("final"), "overall": s.get("overall"), "events": s.get("events"), "realised_pnl": s.get("realised_pnl"),
                       "delivery": "not sent: no email provider is configured" if not os.getenv("EMAIL_PROVIDER") else "delivery unconfirmed"})
     ins = _try("SELECT * FROM instructions ORDER BY received_at DESC LIMIT 200")
-    runs = rows("SELECT COUNT(*) n FROM ingestion_log WHERE source LIKE 'alpaca%'")[0]["n"] if _try("SELECT 1 FROM ingestion_log LIMIT 1") is not None else 0
+    runs = sum(1 for x in (_try("SELECT source FROM ingestion_log") or []) if str(x["source"]).startswith("alpaca"))
     gem = sum(1 for r in rows("SELECT journey FROM news_events WHERE stage!='stage1'") if '"gemini"' in (r["journey"] or ""))
     role = getattr(request.state, "role", "karthik") if request is not None else "karthik"
     return J({"daily": daily, "operating_costs": {"paid_services": 0, "currency": "INR", "note": "No paid service is provisioned. Hosting uses free tiers only.",
