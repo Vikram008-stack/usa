@@ -1,0 +1,59 @@
+name: anchorline-worker
+# Free scheduled version of the ANCHORLINE worker (Live Shadow only). One run = one pass: hydrate state from Supabase, poll news once, decide,
+# monitor simulated positions, build reports, push changes back. Secrets live in Settings > Secrets and variables > Actions.
+on:
+  schedule:
+    - cron: "7-59/10 13-21 * * 1-5"  # every 10 min, weekdays 13:00-21:59 UTC (covers 09:00-16:30 New York in summer and winter); the gate step skips anything outside market hours
+  workflow_dispatch:
+    inputs:
+      schema:
+        description: "Optional isolated Supabase schema for a dry run (leave empty for production)"
+        required: false
+        default: ""
+permissions:
+  contents: read
+concurrency:
+  group: anchorline-worker
+  cancel-in-progress: false
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      ALPACA_API_KEY: ${{ secrets.ALPACA_API_KEY }}
+      ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      ALPACA_DATA_FEED: iex
+      WORKER_ID: github-actions
+      ANCHORLINE_PG_SCHEMA: ${{ github.event.inputs.schema }}
+      ANCHORLINE_DB: ${{ runner.temp }}/anchorline-run.db
+      PYTHONUNBUFFERED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Market hours gate (US market days, 09:00-16:30 New York)
+        id: gate
+        run: python3 scripts/market_gate.py >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-python@v5
+        if: steps.gate.outputs.open == 'true'
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-worker.txt
+      - run: pip install -r requirements-worker.txt
+        if: steps.gate.outputs.open == 'true'
+      - name: Research pack fingerprint
+        if: steps.gate.outputs.open == 'true'
+        id: pack
+        run: echo "sha=$(python -m anchorline_app.pack sha)" >> "$GITHUB_OUTPUT"
+      - name: Restore research pack
+        if: steps.gate.outputs.open == 'true'
+        uses: actions/cache@v4
+        with:
+          path: |
+            data/master
+            data/raw
+          key: research-pack-${{ steps.pack.outputs.sha }}
+      - name: Run one worker pass
+        if: steps.gate.outputs.open == 'true'
+        run: python -m anchorline_app.cloudrun
