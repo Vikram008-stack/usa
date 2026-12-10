@@ -166,6 +166,9 @@ def worker_state():
     owner = str(detail.get("owner") or "")
     loc = "cloud" if "github" in owner.lower() or "render" in owner.lower() else ("local" if owner else "unknown")
     lcr = store.state_get("last_cloud_run")
+    if not isinstance(lcr, dict) and loc == "cloud" and detail.get("run_id") and detail.get("last_sync_ok") and detail.get("last_sync_at"):
+        # derived from the persisted heartbeat the cloud run itself wrote (owner, GitHub run id, successful sync): a stored record, not an assumption
+        lcr = {"ts": detail["last_sync_at"], "run_id": detail["run_id"], "ok": True, "derived_from": "worker heartbeat"}
     age = None
     if hb:
         age = (datetime.now(timezone.utc) - datetime.fromisoformat(hb[0]["ts"])).total_seconds()
@@ -408,3 +411,39 @@ def strategy_compare(draft: int, base: int = None):
     return J({"available": True, "period": span, "same_for_both": ["historical candidate set", "simulated trades and cost model", "hard safety limits", "portfolio walk"],
               "base": out["base"], "draft": out["draft"], "label": "HISTORICAL BACKTEST (research data). Not live shadow decisions, not broker paper fills.",
               "note": "Activation is a separate step in Version History; this test changes nothing."})
+
+
+# ------------------------------------------------------------------ charts for News & Decisions (same filters as the list)
+@router.get("/event-charts")
+def event_charts(scope: str = "session", date: str = None, ticker: str = None, category: str = None, stage: str = None, status: str = None, decision: str = None,
+                 q: str = None, at: int = None, bucket: str = None):
+    import re
+    from collections import Counter
+    evs, label = load_events(scope, date, ticker, category, stage, status, decision, q, at, bucket)
+    ids = {e["event_id"] for e in evs}
+    kinds, reasons, cats, hours, symbols, scores, news = Counter(), Counter(), Counter(), Counter(), Counter(), [], []
+    for r in rows("SELECT event_id, symbol, status, journey FROM news_events"):
+        if r["event_id"] not in ids:
+            continue
+        j = json.loads(r["journey"] or "{}")
+        kinds[_outcome_kind(r["status"])] += 1
+        s1, s2 = j.get("stage1") or {}, j.get("stage2") or {}
+        if s1.get("news_score") is not None:
+            news.append(s1["news_score"])
+        if s2.get("company_score") is not None and s2.get("event_score") is not None:
+            scores.append({"x": s2["company_score"], "y": s2["event_score"], "symbol": r["symbol"], "status": r["status"], "id": r["event_id"]})
+        if str(r["status"]).startswith(STOPPED) and j.get("reason"):
+            reasons[re.sub(r"[\d.]+", "#", str(j["reason"]).split(";")[0])[:70]] += 1
+    for e in evs:
+        cats[e["subcategory"] or e["category"] or "unclassified"] += 1
+        h = None
+        try:
+            t = datetime.fromisoformat(str(e["received_at"]).replace("Z", "+00:00"))
+            h = (t if t.tzinfo else t.replace(tzinfo=timezone.utc)).astimezone(ET).strftime("%m-%d %H:00")
+        except Exception:
+            pass
+        if h:
+            hours[h] += 1
+        symbols[e["symbol"]] += 1
+    return J({"scope_label": label, "count": len(evs), "outcomes": dict(kinds), "top_reasons": reasons.most_common(6), "categories": cats.most_common(8),
+              "per_hour_et": sorted(hours.items()), "top_symbols": symbols.most_common(8), "company_vs_event": scores, "news_scores": news})
