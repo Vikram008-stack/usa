@@ -11,7 +11,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from fastapi import Body, Depends, FastAPI, Header, HTTPException, Request
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 from anchorline.common import OUT
@@ -115,7 +115,7 @@ def dashboard():
     pipe = []
     for i, s in enumerate(order):
         received = sum(st.get(x, 0) for x in order[i:])
-        rej = sum(n for (stg, sts), n in bad.items() if stg == s and sts.startswith(("REJECTED", "BLOCKED")))
+        rej = sum(n for (stg, sts), n in bad.items() if stg == s and sts.startswith(("REJECTED", "BLOCKED", "QUARANTINED")))
         pend = sum(n for (stg, sts), n in bad.items() if stg == s and sts == "WAITING_CONFIRMATION")
         pipe.append({"stage": s, "received": received, "rejected": rej, "pending": pend, "approved": received - rej - pend})
     pipe.append({"stage": "stage5", "received": len(openp) + len(closed), "rejected": 0, "pending": len(openp), "approved": len(closed)})
@@ -127,8 +127,39 @@ def dashboard():
               "portfolio": {"start": start, "equity": equity, "cash": equity - invested, "invested": invested, "realised": realised, "unrealised": unreal,
                             "open_count": len(openp), "drawdown": max(0.0, (start - equity) / start), "exposure": invested / equity if equity else None},
               "equity_curve": curve, "pipeline": pipe, "open_positions": openp[:8], "activity": activity,
-              "worker": {"alive": age is not None and age < 120, "heartbeat_age_s": age}, "sources": last_ing, "limits": safety.SAFETY_LOCKED,
+              "worker": {"alive": age is not None and age < 120, "heartbeat_age_s": age, "detail": json.loads(hb[0]["detail"]) if hb and hb[0]["detail"] else None}, "sources": last_ing, "limits": safety.SAFETY_LOCKED,
               "unread_waiting": sum(n for (stg, sts), n in bad.items() if sts == "WAITING_CONFIRMATION")})
+
+
+@app.get("/api/daily-reports")
+def daily_reports():
+    out = []
+    for r in rows("SELECT day, generated_at, summary FROM daily_reports ORDER BY day DESC LIMIT 60"):
+        s = json.loads(r["summary"])
+        out.append({"day": r["day"], "generated_at": r["generated_at"], "final": s.get("final"), "overall": s.get("overall"), "events": s.get("events"), "rejected": s.get("rejected"),
+                    "opened": s.get("opened"), "closed": s.get("closed"), "realised_pnl": s.get("realised_pnl"), "grades": s.get("grades"), "hours": [s.get("hours_with_activity"), s.get("hours_expected")]})
+    return J(out)
+
+
+@app.get("/api/daily-reports/{day}.pdf")
+def daily_report_pdf(day: str):
+    import re
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", day):
+        raise HTTPException(400, "bad date")
+    r = rows("SELECT pdf FROM daily_reports WHERE day=?", (day,))
+    if not r:
+        raise HTTPException(404, "no report for that day")
+    b = bytes(r[0]["pdf"])
+    return Response(b, media_type="application/pdf", headers={"Content-Disposition": f'inline; filename="ANCHORLINE_Daily_{day}.pdf"'})
+
+
+@app.post("/api/daily-reports/generate", dependencies=[Depends(guard)])
+def daily_report_generate(body: dict = Body(default={})):
+    from datetime import date as _d
+    from . import daily_report
+    day = _d.fromisoformat(body["day"]) if body.get("day") else datetime.now(daily_report.IST).date()
+    s = daily_report.build(day)
+    return J({"day": s["day"], "overall": s["overall"], "final": s["final"]})
 
 
 @app.get("/api/news")

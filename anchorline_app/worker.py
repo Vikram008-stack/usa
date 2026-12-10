@@ -67,6 +67,7 @@ class Worker:
         self.universe, self.news_fn, self.quote_fn, self.deadline_fn, self.broker = list(universe), news_fn, quote_fn, deadline_fn, broker
         self.advisor = advisor  # callable(journey)->dict, advisory only (see gemini_advisor)
         self.clock = clock or (lambda: datetime.now(timezone.utc))
+        self.lease = None  # set by main() so unit tests and local one-off use never need Supabase
 
     # ---- portfolio view from local positions
     def portfolio(self) -> safety.Portfolio:
@@ -97,6 +98,7 @@ class Worker:
         except Exception as e:
             store.log_error("alpaca_news", type(e).__name__)  # never log provider text (may contain credentials)
             store.ex("INSERT INTO ingestion_log(ts,source,ok,rows,detail) VALUES(?,?,?,?,?)", (store.now(), "alpaca_news", 0, 0, type(e).__name__))
+            store.state_set("last_poll", {"ts": store.now(), "ok": False, "articles": 0, "new_events": 0, "error": type(e).__name__})
             return 0
         n = 0
         newest = cursor
@@ -106,6 +108,7 @@ class Worker:
                 if self.process_article({**a, "symbol": sym}):
                     n += 1
         store.state_set("news_cursor", newest)
+        store.state_set("last_poll", {"ts": store.now(), "ok": True, "articles": len(arts), "new_events": n, "cursor": newest})
         return n
 
     def process_article(self, a: dict) -> bool:
@@ -213,6 +216,10 @@ class Worker:
         return why
 
     def tick(self):
+        from . import cloud_sync, daily_report
+        if self.lease is not None and not self.lease.acquire():
+            # another worker owns production: idle (never touch state), but make the reason visible locally
+            return {"idle": True, "reason": "lease held by another worker", "lease_error": self.lease.last_error}
         n = self.poll_news()
         c = self.manage_exits()
         why = self.check_kill_switch()
@@ -224,11 +231,22 @@ class Worker:
                     execution.set_kill_switch(True, f"reconciliation mismatch: {rec.get('position_differences')} unknown orders: {rec.get('unknown_orders')}", actor="system")
             except Exception as e:
                 store.log_error("reconcile", type(e).__name__)
-        store.ex("INSERT OR REPLACE INTO worker_heartbeat(id,ts,detail) VALUES(1,?,?)",
-                 (store.now(), json.dumps({"new_events": n, "closed": c, "kill_switch": bool(why) or execution.kill_switch_on(), "mode": execution.get_mode()})))
-        from . import cloud_sync
-        cloud_sync.try_push()
-        return {"new_events": n, "closed": c, "kill_switch_reason": why}
+        made = daily_report.maybe_run()
+        self.write_heartbeat(n, c, why)
+        res = cloud_sync.try_push()
+        if cloud_sync.enabled():
+            store.state_set("last_sync", {"ts": store.now(), "ok": res is not None, "rows": sum(res.values()) if res else 0})
+        return {"new_events": n, "closed": c, "kill_switch_reason": why, "reports_made": made}
+
+    def write_heartbeat(self, n, c, why):
+        from . import daily_report, lease
+        lp, ls = store.state_get("last_poll") or {}, store.state_get("last_sync") or {}
+        rep = store.q("SELECT MAX(generated_at) g FROM daily_reports")
+        detail = {"new_events": n, "closed": c, "kill_switch": bool(why) or execution.kill_switch_on(), "mode": execution.get_mode(),
+                  "owner": lease.owner_id(), "last_poll_at": lp.get("ts"), "last_poll_ok": lp.get("ok"), "last_poll_articles": lp.get("articles"),
+                  "last_sync_at": ls.get("ts"), "last_sync_ok": ls.get("ok"), "last_report_at": rep[0]["g"] if rep else None,
+                  "next_report_ist": daily_report.next_report_time().isoformat()}
+        store.ex("INSERT OR REPLACE INTO worker_heartbeat(id,ts,detail) VALUES(1,?,?)", (store.now(), json.dumps(detail)))
 
     def run(self, stop=lambda: False):
         brain.ensure_initialised()
@@ -237,7 +255,16 @@ class Worker:
                 self.tick()
             except Exception as e:  # the loop must survive; the error is recorded without payload
                 store.log_error("worker", type(e).__name__)
-            time.sleep(POLL_S)
+            for _ in range(POLL_S):   # sleep in 1 s steps so a stop request (SIGTERM on redeploy) is honoured within a second
+                if stop():
+                    break
+                time.sleep(1)
+        if self.lease is not None:
+            self.lease.release()
+        try:
+            store.db().execute("PRAGMA wal_checkpoint(TRUNCATE)")   # leave a single consistent database file on the disk
+        except Exception:
+            pass
 
 
 def main():
@@ -252,7 +279,14 @@ def main():
         br = B.AlpacaPaperBroker()
         br.verify_account()
     from . import gemini_advisor
-    Worker(uni, broker=br, advisor=gemini_advisor.advise if gemini_advisor.enabled() else None).run()
+    import signal
+    from . import lease
+    stopping = []
+    for sig in (signal.SIGTERM, signal.SIGINT):
+        signal.signal(sig, lambda *_: stopping.append(1))
+    w = Worker(uni, broker=br, advisor=gemini_advisor.advise if gemini_advisor.enabled() else None)
+    w.lease = lease.Lease()
+    w.run(stop=lambda: bool(stopping))
 
 
 if __name__ == "__main__":

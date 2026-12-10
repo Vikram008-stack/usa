@@ -1,0 +1,31 @@
+# Render Blueprint for the ANCHORLINE worker. Secrets are declared with sync:false so Render asks for them in ITS dashboard; they are never stored in git.
+services:
+  - type: worker
+    name: anchorline-worker
+    runtime: docker
+    dockerfilePath: ./deploy/render/Dockerfile
+    dockerContext: .
+    region: singapore          # closest Render region to Supabase ap-south-1 (Mumbai) and to IST
+    plan: starter              # 0.5 CPU / 512 MB; see deploy/render/README.md for the memory measurement
+    autoDeploy: false          # redeploys only when you press Deploy, so a git push can never restart production unexpectedly
+    disk:
+      name: anchorline-data
+      mountPath: /data
+      sizeGB: 1
+    envVars:
+      - key: ANCHORLINE_DB
+        value: /data/anchorline/app.db
+      - key: ANCHORLINE_DATA_DIR
+        value: /data/anchorline
+      - key: WORKER_ID
+        value: render-anchorline-worker
+      - key: ALPACA_DATA_FEED
+        value: iex
+      - key: ALPACA_API_KEY
+        sync: false
+      - key: ALPACA_SECRET_KEY
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false

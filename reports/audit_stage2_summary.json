@@ -1,0 +1,56 @@
+{
+ "events_at_stage2": 62,
+ "identity_quarantined_now": 7,
+ "event_score": {
+  "min": 44.51,
+  "p25": 46.76,
+  "median": 47.12,
+  "p75": 47.12,
+  "max": 63.75,
+  "share_within_3_points_of_47": 0.871,
+  "distinct_values": 13
+ },
+ "company_score_median": 48.84,
+ "event_band_counts": {
+  "Low": 61,
+  "Medium": 1
+ },
+ "company_band_counts": {
+  "Low": 48,
+  "Medium": 10,
+  "High": 4
+ },
+ "matrix_decisions": {
+  "Reject": 61,
+  "Wait": 1
+ },
+ "final_status": {
+  "REJECTED_LOW_SCORE": 61,
+  "WAITING_CONFIRMATION": 1
+ },
+ "surprise_missing_share": 1.0,
+ "persist_constant_share": 1.0,
+ "history_not_enough": 0,
+ "exp_net_positive": 1,
+ "max_recompute_diff": 0.01617111105024094,
+ "rounding_flag_count": 1,
+ "blockers_histogram": {
+  "matrix Reject": 61,
+  "non-positive expected net return -#%": 61,
+  "event score": 54,
+  "company score # below Medium cut #": 30,
+  "company score": 18,
+  "event score # below Medium cut #": 7,
+  "entity uncertain: no_alias_in_text": 3,
+  "entity uncertain: participant_role": 2,
+  "entity uncertain: extended_company_name": 2,
+  "matrix Wait": 1
+ },
+ "variance_decomposition_event_score": {
+  "ev_impact": 57.139,
+  "ev_surprise": NaN,
+  "ev_history": 6.438,
+  "ev_persist": 93.601,
+  "ev_market": 0.0
+ }
+}

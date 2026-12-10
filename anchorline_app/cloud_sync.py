@@ -18,9 +18,16 @@ TABLES = {
     "api_errors": ("id", ["id", "ts", "source", "message"]),
     "engine_state": ("key", ["key", "value", "updated_at"]),
     "worker_heartbeat": ("id", ["id", "ts", "detail"]),
+    "daily_reports": ("day", ["day", "generated_at", "summary", "pdf"]),
 }
+RECENT_DAILY = 60
+DDL = ["CREATE TABLE IF NOT EXISTS daily_reports(day text PRIMARY KEY, generated_at text NOT NULL, summary text NOT NULL, pdf bytea NOT NULL)",
+       "ALTER TABLE daily_reports ENABLE ROW LEVEL SECURITY",
+       "DROP POLICY IF EXISTS ro_select ON daily_reports",
+       "CREATE POLICY ro_select ON daily_reports FOR SELECT TO anchorline_ro USING (true)",
+       "GRANT SELECT ON daily_reports TO anchorline_ro"]
 JSONB = {"journey", "body"}
-RECENT = {"news_events": 2000, "ingestion_log": 300, "api_errors": 300, "change_log": 1000}
+RECENT = {"daily_reports": 60, "news_events": 2000, "ingestion_log": 300, "api_errors": 300, "change_log": 1000}
 
 
 def enabled() -> bool:
@@ -32,9 +39,14 @@ def push_all(connect=None) -> dict:
     import psycopg
     out = {}
     with (connect or (lambda: psycopg.connect(os.environ["DATABASE_URL"], connect_timeout=15)))() as pg:
+        if connect is None:
+            with pg.cursor() as cur:
+                for stmt in DDL:
+                    cur.execute(stmt)
+            pg.commit()
         for t, (pk, cols) in TABLES.items():
             lim = RECENT.get(t)
-            order = {"news_events": "received_at", "ingestion_log": "id", "api_errors": "id", "change_log": "id"}.get(t)
+            order = {"news_events": "received_at", "ingestion_log": "id", "api_errors": "id", "change_log": "id", "daily_reports": "day"}.get(t)
             sql = f"SELECT {','.join(cols)} FROM {t}" + (f" ORDER BY {order} DESC LIMIT {lim}" if lim else "")
             rows = [tuple(r[c] for c in cols) for r in store.q(sql)]
             if not rows:

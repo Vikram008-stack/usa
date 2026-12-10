@@ -1,0 +1,60 @@
+{
+ "tracked": 600,
+ "complete": 600,
+ "incomplete": 0,
+ "by_status": {
+  "LOSS_AVOIDED": {
+   "count": 310,
+   "mean": -0.01,
+   "sum": -3.0919
+  },
+  "MISSED": {
+   "count": 179,
+   "mean": 0.0328,
+   "sum": 5.8786
+  },
+  "NEUTRAL": {
+   "count": 111,
+   "mean": 0.0187,
+   "sum": 2.0733
+  }
+ },
+ "by_reason": {
+  "event score V# below #": {
+   "n": 412.0,
+   "missed": 115.0,
+   "loss_avoided": 221.0,
+   "mean_best_net": 0.0072
+  },
+  "news score V# below #": {
+   "n": 102.0,
+   "missed": 38.0,
+   "loss_avoided": 45.0,
+   "mean_best_net": 0.0108
+  },
+  "gap > #% before entry": {
+   "n": 28.0,
+   "missed": 10.0,
+   "loss_avoided": 17.0,
+   "mean_best_net": 0.0092
+  },
+  "company distress": {
+   "n": 25.0,
+   "missed": 8.0,
+   "loss_avoided": 10.0,
+   "mean_best_net": 0.0111
+  },
+  "REJECTED_NEGATIVE_EXPECTANCY": {
+   "n": 22.0,
+   "missed": 5.0,
+   "loss_avoided": 12.0,
+   "mean_best_net": 0.006
+  },
+  "BLOCKED_MISSING_DATA: event-score coverage below #%": {
+   "n": 9.0,
+   "missed": 3.0,
+   "loss_avoided": 3.0,
+   "mean_best_net": 0.0152
+  }
+ }
+}

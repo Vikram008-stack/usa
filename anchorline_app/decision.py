@@ -49,7 +49,13 @@ def _history(entry_mode: str, exit_name: str) -> pd.DataFrame:
     mat = pd.read_parquet(OUT / "_sim_matrix.parquet")
     feats = pd.read_parquet(OUT / "_cands_features.parquet", columns=["event_id", "source", "event_category", "event_subcategory", "sentiment"])
     m = mat[(mat.entry_mode == entry_mode) & (mat.exit_strategy == exit_name) & (~mat.research_only)].drop(columns=["source"]).merge(feats, on="event_id")
-    return m[m.sentiment == "positive"]
+    m = m[m.sentiment == "positive"]
+    from . import identity
+    bad = identity.quarantined_events()
+    if bad:  # contaminated comparables: trades whose ticker tag was uncertain are removed from every statistic
+        keep = [(e, y) not in bad for e, y in zip(m.event_id, m.symbol)]
+        m = m[keep]
+    return m
 
 
 def comparable_stats(source: str, cat: str, sub: str, entry_mode: str, exit_name: str, min_n: int, k: float) -> dict:
@@ -101,6 +107,10 @@ def classify_one(a: dict) -> dict:
     p = len(C.POS.findall(head)) * 2 + len(C.POS.findall(summ))
     n = len(C.NEG.findall(head)) * 2 + len(C.NEG.findall(summ))
     sent = "mixed" if p and n and abs(p - n) <= 1 else "positive" if p > n else "negative" if n > p else "neutral"
+    from . import identity
+    ident = identity.check(sym, head, summ)
+    if ident["status"] != "CONFIRMED":
+        reject.append("entity uncertain: " + ident["reason"])
     names = _aliases().get(sym, [])
     in_head = any(x in head.lower() for x in names) or (len(sym) > 1 and bool(re.search(rf"\b{re.escape(sym)}\b", head)))
     in_text = any(x in (text + " " + cont).lower() for x in names)
@@ -139,7 +149,7 @@ def classify_one(a: dict) -> dict:
             "credibility": cred, "materiality": sig, "relevance": relevance, "confirmation": conf, "freshness": 100,
             "news_score": round(score, 1), "deal_value_usd": amt, "deal_to_revenue_ratio": ratio,
             "classification_confidence": confidence, "confidence_note": "heuristic rule-match strength, UNCALIBRATED (audited accuracy 74% category / 79% sentiment)",
-            "mandatory_rejections": reject}
+            "identity": ident, "mandatory_rejections": reject}
 
 
 @lru_cache(maxsize=1)
@@ -161,6 +171,8 @@ def run_pipeline(a: dict, market: dict, portfolio: safety.Portfolio, cfg: dict, 
     if contradictory:
         s1["mandatory_rejections"].append("contradictory material news within 24h")
         s1["decision"] = "Reject (mandatory)"
+    if s1.get("identity", {}).get("status") == "QUARANTINED":
+        return _finish(j, "QUARANTINED_ENTITY", "ticker tag not verified (" + s1["identity"]["rule"] + "): " + s1["identity"]["reason"], stage="stage1")
     if s1["mandatory_rejections"] or s1["category"] not in list("ABCD"):
         return _finish(j, "REJECTED_LOW_SCORE", "; ".join(s1["mandatory_rejections"]) or "category outside A-D", stage="stage1")
     if s1["sentiment"] != "positive":

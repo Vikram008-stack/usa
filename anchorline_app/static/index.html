@@ -61,7 +61,7 @@ textarea{width:100%;height:320px;font:12px Consolas,monospace}
 </nav>
 <div class="wrap"><div class="top"><div id="crumb"></div><div class="tr"><span id="mkt"></span><span id="clock"></span><span class="badge" id="modeb"></span></div></div><main id="main">Loading…</main></div>
 <script>
-const PAGES=[["command","Command Centre"],["news","News Intelligence"],["investment","Investment Analysis"],["risk","Risk Management"],["buy","Buy Decisions"],["positions","Positions & Exits"],["backtest","Backtesting Lab"],["rubrics","Rubrics"],["brain","Master Brain"],["health","Data & System Health"],["audit","Decision Audit"]];
+const PAGES=[["action","Action Center"],["news","News Intelligence"],["investment","Investment Analysis"],["risk","Risk Management"],["buy","Buy Decisions"],["positions","Positions & Exits"],["backtest","Backtesting Lab"],["rubrics","Rubrics"],["brain","Master Brain"],["health","Data & System Health"],["audit","Decision Audit"]];
 const STAGE={news:"01",investment:"02",risk:"03",buy:"04"};
 const $=s=>document.querySelector(s),main=$("#main");let D=null,SEL={};
 const esc=v=>String(v??"—").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -77,7 +77,7 @@ const hd=(t,s,st)=>`<div class="head"><div><h1>${esc(t)}</h1><p class="sub">${es
 const none=t=>`<div class="empty">${esc(t||"No records yet. Nothing is fabricated: this fills when the worker produces data.")}</div>`;
 function tfilter(el){const w=el.closest(".tsearch").nextElementSibling,q=el.value.trim().toLowerCase(),rs=[...w.querySelectorAll("tr[data-i]")];let k=0;rs.forEach(r=>{const m=!q||r.textContent.toLowerCase().includes(q);r.style.display=m?"":"none";if(m)k++});el.parentNode.querySelector(".tcount").textContent=q?k+" of "+rs.length:""}
 function tbl(rows,cols,opt={}){if(!rows||!rows.length)return none();cols=cols.map(c=>typeof c==="string"?[c,c]:c);return`<div class="tsearch"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input type="search" placeholder="Search this list…" aria-label="Search this list" oninput="tfilter(this)"><span class="tcount"></span></div><div class="scroll"><table><tr>${cols.map(c=>`<th>${esc(c[1])}</th>`).join("")}</tr>${rows.map((r,i)=>`<tr class="${opt.click?"click":""} ${opt.sel===i?"sel":""}" data-i="${i}">${cols.map(c=>{const k=c[0];const v=r[k];return`<td>${c[2]?c[2](v,r):(typeof v==="object"&&v!==null?esc(JSON.stringify(v)):esc(v))}</td>`}).join("")}</tr>`).join("")}</table></div>`}
-const stChip=s=>`<span class="chip ${/^(REJECTED|BLOCKED)/.test(s)?"bad":/WAIT/.test(s)?"warn":""}">${esc((s||"").replace(/_/g," ").toLowerCase())}</span>`;
+const stChip=s=>`<span class="chip ${/^(REJECTED|BLOCKED)/.test(s)?"bad":/^QUARANTINED/.test(s)?"warn":/WAIT/.test(s)?"warn":""}">${esc((s||"").replace(/_/g," ").toLowerCase())}</span>`;
 const comp=(v,o=100)=>v==null?`<div class="row"><span>—</span><span>n/a</span></div>`:`<div class="bar"><i style="width:${Math.max(0,Math.min(100,v/o*100))}%"></i></div>`;
 const kvTable=o=>`<table>${Object.entries(o||{}).map(([k,v])=>`<tr><td class="m" style="width:45%">${esc(k.replace(/_/g," "))}</td><td>${esc(typeof v==="object"?JSON.stringify(v):v)}</td></tr>`).join("")}</table>`;
 const STAGES=[["stage1","1 · News classification","Reads each article and scores how credible, material, relevant, confirmed and fresh it is. Rumours, duplicates and wrong tickers are rejected before any scoring."],["stage2","2 · Investment analysis","Combines company quality with how strong the event is, then checks what happened historically after similar events. No history means no trade, never a guess."],["stage3","3 · Risk analysis","Scores volatility, liquidity, company, market and portfolio risk. Elevated or high risk stops the trade."],["stage4","4 · Buy decision and sizing","Blends news, investment, expected profit, risk and entry quality into one buy score, then sizes the position inside the locked safety limits."],["stage5","5 · Exit management","Decides when to sell: stop, target, deteriorating thesis, bad follow-up news, or the 3-trading-day limit."]];
@@ -133,7 +133,7 @@ function heat(cnt,mat){const B=["High","Medium","Low"],E=["Low","Medium","High"]
 function ladder(stop,entry,target){if([stop,entry,target].some(v=>v==null))return noData();const mn=Math.min(stop,entry,target),mx=Math.max(stop,entry,target),sp=mx-mn||1,Y=v=>12+(mx-v)/sp*116;
  return`<svg viewBox="0 0 280 140" style="width:100%"><rect x="20" y="${Y(target)}" width="26" height="${Y(entry)-Y(target)}" fill="rgba(15,157,118,.25)"/><rect x="20" y="${Y(entry)}" width="26" height="${Y(stop)-Y(entry)}" fill="rgba(214,57,74,.22)"/>${[[target,"Take profit",CL.g],[entry,"Entry",CL.d],[stop,"Stop loss",CL.r]].map(([v,l,c])=>`<line x1="14" x2="52" y1="${Y(v)}" y2="${Y(v)}" stroke="${c}" stroke-width="2.5"/><text x="62" y="${Y(v)+4}" font-size="12" fill="${c}" font-weight="600">${l}  ${usd(v)}</text>`).join("")}</svg>`}
 const bandCol=c=>/high/i.test(c)?CL.r:/elev|mod|med/i.test(c)?CL.a:CL.g;
-const sCol=st=>/^(REJECTED|BLOCKED)/.test(st)?CL.r:/WAIT/.test(st)?CL.a:CL.g;
+const sCol=st=>/^(REJECTED|BLOCKED)/.test(st)?CL.r:/^QUARANTINED/.test(st)?CL.m:/WAIT/.test(st)?CL.a:CL.g;
 const ratio=(a,b)=>b?Math.round(a/b*100)+"%":"—";
 
 const V={
@@ -203,9 +203,32 @@ async function gemAuto(el){const id=el.dataset.id,body=el.querySelector(".gbody"
  catch(e){body.innerHTML='<span class="r">Network error.</span>';btn.hidden=false;btn.onclick=()=>gemAuto(el)}}
 new MutationObserver(()=>{clearTimeout(window._sk);window._sk=setTimeout(stkInit,30)}).observe(document.querySelector("#main"),{childList:true,subtree:true});
 
+
+
+const agoS=t=>{if(!t)return"—";const s=(Date.now()-new Date(t).getTime())/1000;return s<90?Math.round(s)+" s ago":s<5400?Math.round(s/60)+" min ago":s<172800?(s/3600).toFixed(1)+" h ago":Math.round(s/86400)+" d ago"};
+function workerHealth(){const w=D.worker||{},d=w.detail||{},age=w.heartbeat_age_s,ok=w.alive,cloud=/render|srv-/i.test(d.owner||"");
+ const row=(l,v,c)=>`<div class="row"><span>${l}</span><span class="${c||""}">${v}</span></div>`;
+ return `<div class="card" style="margin-bottom:18px"><h3>Worker health ${ok?'<span class="chip">running</span>':'<span class="chip bad">stopped</span>'}</h3>
+ ${row("Running on",esc(d.owner||"—")+(cloud?" (cloud)":""))}
+ ${row("Last heartbeat",age==null?"—":agoS(new Date(Date.now()-age*1000)),ok?"g":"r")}
+ ${row("Last completed news poll",d.last_poll_at?agoS(d.last_poll_at)+" · "+(d.last_poll_ok?(d.last_poll_articles||0)+" articles":"failed"):"—",d.last_poll_ok===false?"r":"")}
+ ${row("Last Supabase sync",d.last_sync_at?agoS(d.last_sync_at)+(d.last_sync_ok?"":" (failed)"):"—",d.last_sync_ok===false?"r":"")}
+ ${row("Last daily report",d.last_report_at?agoS(d.last_report_at):"—")}
+ ${row("Next scheduled report",d.next_report_ist?new Date(d.next_report_ist).toLocaleString("en-IN",{timeZone:"Asia/Kolkata",day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"})+" IST":"—")}
+ <div class="m" style="font-size:11px;margin-top:6px">The worker polls news every 30 s. It keeps running when your laptop is off if it is deployed in the cloud.</div></div>`}
+const GC={A:"#2e7d32",B:"#558b2f",C:"#f9a825",D:"#ef6c00",F:"#c62828"};
+const gbadge=g=>`<span style="display:inline-block;min-width:26px;text-align:center;padding:2px 8px;border-radius:6px;font-weight:700;color:#fff;background:${GC[g]||"#888"}">${esc(g||"—")}</span>`;
+async function reportCards(){let L=[];try{L=await api("daily-reports")}catch(e){}
+ const gen=D.readonly?"":`<button id="genrep" style="float:right">Generate today's report now</button>`;
+ if(!L.length)return `<div class="card" style="margin-bottom:18px"><h3>Daily report cards</h3>${gen}<p class="m">No report yet. A report card is created automatically for each day (IST) after the worker has run; the first appears after midnight IST.</p></div>`;
+ const t=L[0];
+ return `<div class="card" style="margin-bottom:18px"><h3>Daily report cards</h3>${gen}
+  <div style="display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin:6px 0 12px"><div style="font-size:42px">${gbadge(t.overall)}</div><div><b>${esc(t.day)}</b> ${t.final?"":'<span class="chip warn">interim</span>'}<br><span class="m">${t.events} events · ${t.rejected} rejected · ${t.opened} opened · ${t.closed} closed · P&L ${usd(t.realised_pnl||0)}</span></div>
+  <div style="flex:1;min-width:260px">${(t.grades||[]).map(g=>`<div class="row"><span>${esc(g.area)}</span><span>${gbadge(g.grade)}</span></div>`).join("")}</div></div>
+  <div class="scroll"><table><tr><th>Day (IST)</th><th>Grade</th><th>Events</th><th>Rejected</th><th>Opened / closed</th><th>P&L</th><th></th></tr>${L.slice(0,14).map(r=>`<tr><td>${esc(r.day)} ${r.final?"":'<span class="m">(interim)</span>'}</td><td>${gbadge(r.overall)}</td><td>${r.events}</td><td>${r.rejected}</td><td>${r.opened} / ${r.closed}</td><td>${usd(r.realised_pnl||0)}</td><td><a href="/api/daily-reports/${esc(r.day)}.pdf" target="_blank">Open PDF</a> · <a href="/api/daily-reports/${esc(r.day)}.pdf" download="ANCHORLINE_Daily_${esc(r.day)}.pdf">Download</a></td></tr>`).join("")}</table></div></div>`}
 const R={
-async command(){const o=await api("overview"),P=D.portfolio;
- let h=hd("Command Centre","Your autonomous trading operation, at a glance.");
+async action(){const o=await api("overview"),P=D.portfolio;
+ let h=hd("Action Center","Your autonomous trading operation, at a glance.");
  if(D.kill_switch)h+=`<div class="banner bad">KILL SWITCH ACTIVE: no orders can be submitted.</div>`;
  if(!D.worker.alive)h+=`<div class="banner">Worker is not running (no recent heartbeat). Start it with the worker command in the README. Nothing below is live.</div>`;
  h+=`<div class="grid4">${kpi("Portfolio value",usd(P.equity),`${usd(P.equity-P.start)} (${pc((P.equity-P.start)/P.start)})`,sg(P.equity-P.start))}${kpi("Available cash",usd(P.cash),"Starting capital "+usd(P.start,0))}${kpi("Invested capital",usd(P.invested),P.open_count+" active positions")}${kpi("Realised P&L",usd(P.realised),"Unrealised "+usd(P.unrealised),sg(P.unrealised),sg(P.realised))}</div>`;
@@ -222,8 +245,11 @@ async command(){const o=await api("overview"),P=D.portfolio;
  h+=`<div class="two"><div class="card"><h3>Active positions</h3>${tbl(D.open_positions,[["symbol","Symbol"],["qty","Position"],["entry_price","Avg. cost",v=>usd(v)],["last_price","Last price",v=>usd(v)],["pnl","Unrealised",(v,r)=>{const u=((r.last_price||r.entry_price)-r.entry_price)*r.qty;return`<span class="${sg(u)}">${usd(u)}</span>`}],["kind","Kind"]])}</div>
   <div class="card"><h3>Engine activity</h3>${D.activity.length?D.activity.map(a=>`<div class="row"><span>${hm(a.received_at)}&nbsp; ${esc(a.symbol)}</span>${stChip(a.status)}</div>`).join(""):none()}</div></div>`;
  if(!D.readonly)h+=`<div class="card" style="margin-bottom:18px"><h3>Controls</h3><div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><select id="mode">${["A","B","C","D"].map(m=>`<option ${m==D.mode?"selected":""}>${m}</option>`).join("")}</select><button id="setmode">Set mode</button><button id="ks" class="danger">${D.kill_switch?"Release kill switch":"Trip kill switch"}</button></div><p class="m" style="font-size:11px">A research · B live shadow (default) · C engineering paper test ($2,500 cap, typed arming phrase) · D autonomous paper (blocked until a validated, approved configuration exists).</p></div>`;
+ h+=workerHealth();
+ h+=await reportCards();
  h+=`<div class="card"><h3>Historical zero-trade funnel (research data)</h3>${o.historical_funnel?hbars(Object.entries(o.historical_funnel.status_counts||{}).sort((a,b)=>b[1]-a[1]).map(([k,v])=>({l:k.replace(/_/g," ").toLowerCase(),v,c:/QUAL|APPROV/.test(k)?CL.g:CL.m})),{lw:30}):none()}</div>`;
  main.innerHTML=h;
+ if($("#genrep"))$("#genrep").onclick=async()=>{try{await post("daily-reports/generate",{});show()}catch(e){alert(e.message)}};
  if(D.readonly)return;$("#setmode").onclick=async()=>{const m=$("#mode").value;let c="";if(m==="C")c=prompt("Type exactly: ARM ENGINEERING PAPER TEST")||"";try{await post("mode",{mode:m,confirm:c});show()}catch(e){alert(e.message)}};
  $("#ks").onclick=async()=>{try{if(D.kill_switch){const c=prompt("Type: RELEASE KILL SWITCH");await post("kill-switch",{on:false,confirm:c})}else await post("kill-switch",{on:true,reason:"manual"});show()}catch(e){alert(e.message)}}},
 
@@ -296,9 +322,9 @@ async brain(){const [b,m]=await Promise.all([api("brain"),api("fin-matrix")]);
 async health(){const h=await api("health");main.innerHTML=hd("Data & System Health","Credentials are reported present/absent only.")+V.health(h)+`<div class="grid4">${Object.entries(h.credentials_present).map(([k,v])=>kpi(k,v?"present":"missing","",v?"g":"r",v?"g":"r")).join("")}</div><div class="banner">${h.known_limits.map(esc).join("<br>")}</div><div class="card" style="margin-bottom:16px"><h3>Ingestion log</h3>${tbl(h.ingestion,["ts","source","ok","rows","detail"])}</div><div class="card" style="margin-bottom:16px"><h3>API errors</h3>${tbl(h.api_errors,["ts","source","message"])}</div><div class="card"><h3>Data coverage</h3>${tbl(h.data_coverage,Object.keys((h.data_coverage||[{}])[0]||{}))}</div>`},
 async audit(){const a=await api("audit");main.innerHTML=hd("Decision Audit","Every configuration change, mode change and decision.")+V.audit(a)+`<div class="card" style="margin-bottom:16px"><h3>Change log</h3>${tbl(a.change_log,["ts","actor","action","version","detail"])}</div><div class="card"><h3>Decisions</h3>${tbl(a.decisions,["received_at","symbol","status","stage","config_version"])}</div>`}
 };
-async function show(){const p=(location.hash||"#command").slice(1);try{await shell();menu(p);await (R[p]||R.command)()}catch(e){main.innerHTML=`<div class="banner bad">Backend error: ${esc(e.message)}</div>`}}
+async function show(){let p=(location.hash||"#action").slice(1);if(p==="command")p="action";try{await shell();menu(p);await (R[p]||R.action)()}catch(e){main.innerHTML=`<div class="banner bad">Backend error: ${esc(e.message)}</div>`}}
 addEventListener("hashchange",()=>{SEL={};show()});show();
-setInterval(()=>{if(["command","news","positions"].includes((location.hash||"#command").slice(1))&&!document.querySelector("textarea:focus,input:focus,select:focus"))show()},15000);
+setInterval(()=>{if(["action","command","news","positions"].includes((location.hash||"#action").slice(1))&&!document.querySelector("textarea:focus,input:focus,select:focus"))show()},15000);
 </script>
 <button id="chatb" aria-label="Ask a doubt"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.5 7.2L3 21l1.8-5.5A8 8 0 1 1 21 12z"/></svg>Ask a doubt</button>
 <div id="chat" role="dialog" aria-label="Ask a doubt"><header><div>Ask a doubt<small>Explains this dashboard and its rules. Cannot trade or change anything.</small></div><button id="chatx" aria-label="Close" style="background:none;border:0;font-size:20px;cursor:pointer">×</button></header><div id="cmsgs"></div><form id="cform"><input id="cin" maxlength="500" placeholder="e.g. Why was this event rejected?" autocomplete="off"><button class="pri" id="csend">Send</button></form></div>

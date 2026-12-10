@@ -1,0 +1,9 @@
+# Runtime dependencies of the always-on worker (anchorline_app.worker). Pinned to majors known to work with the code.
+pandas>=2.2
+numpy>=1.26
+scipy>=1.11
+pyarrow>=15
+requests>=2.31
+python-dotenv>=1.0
+psycopg[binary]>=3.1
+reportlab>=4.0

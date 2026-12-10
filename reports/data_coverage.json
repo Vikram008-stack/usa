@@ -1,0 +1,41 @@
+{
+ "generated_at": "2026-12-09T17:39:45.974411+00:00",
+ "daily_bars": {
+  "symbols": 113,
+  "last_bar": "2026-12-04 05:00:00+00:00",
+  "stale_symbols_gt_3d": 113
+ },
+ "historical_news": {
+  "rows": 24824,
+  "last": "2026-12-07 22:32:16+00:00"
+ },
+ "fundamentals": {
+  "rows": 217183
+ },
+ "earnings_expectations": {
+  "rows": 2858,
+  "last": "2026-10-31 00:00:00+00:00"
+ },
+ "sec_8k": {
+  "rows": 3181,
+  "last": "2026-12-02 00:00:00+00:00"
+ },
+ "macro_fred": {
+  "rows": 11441,
+  "last": "2026-12-07 00:00:00+00:00"
+ },
+ "live_news_latency_sec": {
+  "n": 220,
+  "median": 15534.2497075,
+  "p90": 75464.1302286,
+  "max": 75550.429564,
+  "newest_received": "2026-12-09 17:32:50.283124+00:00"
+ },
+ "not_implemented": [
+  "automated daily-bar refresh job",
+  "intraday relative volume in live path",
+  "historical bid-ask (IEX free feed has no historical quotes)",
+  "corporate-action feed",
+  "additional official news sources"
+ ]
+}

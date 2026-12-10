@@ -1,0 +1,244 @@
+{
+ "events_total": 7118,
+ "events_quarantined": 576,
+ "sim_rows_removed_from_history": 17154,
+ "subcase_relabelled": 2063,
+ "score_distribution": {
+  "V1_event_score": {
+   "n": 3209,
+   "std": 4.88,
+   "p5": 59.7,
+   "median": 66.4,
+   "p95": 73.8,
+   "distinct_rounded": 41,
+   "share_within_3_of_mode": 0.489,
+   "mode": 64.0
+  },
+  "V2_event_score": {
+   "n": 3209,
+   "std": 7.65,
+   "p5": 37.9,
+   "median": 48.7,
+   "p95": 64.0,
+   "distinct_rounded": 52,
+   "share_within_3_of_mode": 0.433,
+   "mode": 49.0
+  },
+  "V1_news_score": {
+   "n": 3209,
+   "std": 8.35,
+   "p5": 69.2,
+   "median": 82.5,
+   "p95": 95.6,
+   "distinct_rounded": 27,
+   "share_within_3_of_mode": 0.336,
+   "mode": 69.0
+  },
+  "V2_news_score": {
+   "n": 3209,
+   "std": 11.9,
+   "p5": 49.9,
+   "median": 73.2,
+   "p95": 89.2,
+   "distinct_rounded": 31,
+   "share_within_3_of_mode": 0.414,
+   "mode": 75.0
+  }
+ },
+ "arms": {
+  "V1_original": {
+   "passing_candidates": 2,
+   "stats": [
+    {
+     "split": "test",
+     "trades": 1,
+     "win_rate": 0.0,
+     "avg_win": NaN,
+     "avg_loss": -0.010593881223755153,
+     "avg_net_return": -0.010593881223755153,
+     "median_net_return": -0.010593881223755153,
+     "profit_factor": 0.0,
+     "ci_low": NaN,
+     "ci_high": NaN,
+     "p_mean_gt0": NaN
+    },
+    {
+     "split": "validation",
+     "trades": 1,
+     "win_rate": 0.0,
+     "avg_win": NaN,
+     "avg_loss": -0.0007551439250174097,
+     "avg_net_return": -0.0007551439250174097,
+     "median_net_return": -0.0007551439250174097,
+     "profit_factor": 0.0,
+     "ci_low": NaN,
+     "ci_high": NaN,
+     "p_mean_gt0": NaN
+    },
+    {
+     "split": "all",
+     "trades": 2,
+     "win_rate": 0.0,
+     "avg_win": NaN,
+     "avg_loss": -0.005674512574386281,
+     "avg_net_return": -0.005674512574386281,
+     "median_net_return": -0.005674512574386281,
+     "profit_factor": 0.0,
+     "ci_low": NaN,
+     "ci_high": NaN,
+     "p_mean_gt0": NaN
+    }
+   ],
+   "portfolio_trades": 0,
+   "portfolio_avg_net_return": null,
+   "portfolio_total_dollar_pnl": 0.0
+  },
+  "V1_clean": {
+   "passing_candidates": 3,
+   "stats": [
+    {
+     "split": "test",
+     "trades": 1,
+     "win_rate": 0.0,
+     "avg_win": NaN,
+     "avg_loss": -0.010593881223755153,
+     "avg_net_return": -0.010593881223755153,
+     "median_net_return": -0.010593881223755153,
+     "profit_factor": 0.0,
+     "ci_low": NaN,
+     "ci_high": NaN,
+     "p_mean_gt0": NaN
+    },
+    {
+     "split": "validation",
+     "trades": 2,
+     "win_rate": 0.5,
+     "avg_win": 0.0034325781416966183,
+     "avg_loss": -0.0007551439250174097,
+     "avg_net_return": 0.0013387171083396043,
+     "median_net_return": 0.0013387171083396043,
+     "profit_factor": 4.545594591941504,
+     "ci_low": NaN,
+     "ci_high": NaN,
+     "p_mean_gt0": NaN
+    },
+    {
+     "split": "all",
+     "trades": 3,
+     "win_rate": 0.3333333333333333,
+     "avg_win": 0.0034325781416966183,
+     "avg_loss": -0.005674512574386281,
+     "avg_net_return": -0.002638815669025315,
+     "median_net_return": -0.0007551439250174097,
+     "profit_factor": 0.3024557701388003,
+     "ci_low": NaN,
+     "ci_high": NaN,
+     "p_mean_gt0": NaN
+    }
+   ],
+   "portfolio_trades": 0,
+   "portfolio_avg_net_return": null,
+   "portfolio_total_dollar_pnl": 0.0
+  },
+  "V2": {
+   "passing_candidates": 11,
+   "stats": [
+    {
+     "split": "test",
+     "trades": 2,
+     "win_rate": 0.5,
+     "avg_win": 0.020292793979184598,
+     "avg_loss": -0.010593881223755264,
+     "avg_net_return": 0.004849456377714667,
+     "median_net_return": 0.004849456377714667,
+     "profit_factor": 1.9155202470725186,
+     "ci_low": NaN,
+     "ci_high": NaN,
+     "p_mean_gt0": NaN
+    },
+    {
+     "split": "train",
+     "trades": 8,
+     "win_rate": 0.0,
+     "avg_win": NaN,
+     "avg_loss": -0.010817837758544266,
+     "avg_net_return": -0.010817837758544266,
+     "median_net_return": -0.010890732780166057,
+     "profit_factor": 0.0,
+     "ci_low": -0.010893075655687694,
+     "ci_high": -0.01071243631409676,
+     "p_mean_gt0": 1.0
+    },
+    {
+     "split": "validation",
+     "trades": 1,
+     "win_rate": 0.0,
+     "avg_win": NaN,
+     "avg_loss": -0.010593881223755153,
+     "avg_net_return": -0.010593881223755153,
+     "median_net_return": -0.010593881223755153,
+     "profit_factor": 0.0,
+     "ci_low": NaN,
+     "ci_high": NaN,
+     "p_mean_gt0": NaN
+    },
+    {
+     "split": "all",
+     "trades": 11,
+     "win_rate": 0.09090909090909091,
+     "avg_win": 0.020292793979184598,
+     "avg_loss": -0.010773046451586454,
+     "avg_net_return": -0.007948879139698177,
+     "median_net_return": -0.010890732780165946,
+     "profit_factor": 0.1883663462362241,
+     "ci_low": -0.010829380933759594,
+     "ci_high": -0.00039727334157891995,
+     "p_mean_gt0": 0.9835
+    }
+   ],
+   "portfolio_trades": 0,
+   "portfolio_avg_net_return": null,
+   "portfolio_total_dollar_pnl": 0.0
+  }
+ },
+ "v2_rejection_funnel": {
+  "event score V# below #": 2094,
+  "news score V# below #": 559,
+  "REJECTED_NEGATIVE_EXPECTANCY": 205,
+  "gap > #% before entry": 183,
+  "company distress": 97,
+  "BLOCKED_MISSING_DATA: event-score coverage below #%": 36,
+  "BLOCKED_INSUFFICIENT_EVIDENCE: fewer than # comparable events": 24,
+  "PASSED": 11
+ },
+ "v1_clean_rejection_funnel": {
+  "investment matrix: Reject ": 2371,
+  "investment matrix: Wait ": 461,
+  "excessive price movement before entry ": 199,
+  "non-positive or unavailable expected net return / inadequate historical evidence": 133,
+  "investment matrix: High-risk research category ": 42,
+  "PASSED": 3
+ },
+ "cost_sensitivity_v2": [
+  {
+   "slippage_multiple": 0.0,
+   "n": 11,
+   "mean_net": -0.007185242776061813
+  },
+  {
+   "slippage_multiple": 1.0,
+   "n": 11,
+   "mean_net": -0.007948879139698177
+  },
+  {
+   "slippage_multiple": 2.0,
+   "n": 11,
+   "mean_net": -0.008712515503334541
+  },
+  {
+   "slippage_multiple": 3.0,
+   "n": 11,
+   "mean_net": -0.009476151866970905
+  }
+ ]
+}

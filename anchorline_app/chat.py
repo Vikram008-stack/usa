@@ -49,7 +49,7 @@ PIPELINE (an article must pass every stage to become a simulated trade; most are
 STATUS WORDS: REJECTED_LOW_SCORE (score/matrix too low), REJECTED_NEGATIVE_EXPECTANCY (history negative after costs), REJECTED_RISK (a safety/risk limit), BLOCKED_MISSING_DATA (data missing, never replaced by zero), BLOCKED_INSUFFICIENT_EVIDENCE (too few comparable events), WAITING_CONFIRMATION, QUALIFIED.
 MODES: A analysis only; B shadow (default, no orders sent); C engineering paper test (typed arming phrase, $2,500 cap); D autonomous paper, blocked until a validated, approved strategy exists. Real-money execution is permanently blocked.
 KNOWN LIMITS: V1 research found no validated profitable setup and produced 0 trades; the engine is not loosened to create trades. Earnings-surprise data is unavailable on free tiers so that part of the event score is left empty (not zero). Alpaca free plan uses the IEX feed. The paper broker adapter is tested only against a mock. Nothing here is investment advice.
-PAGES: Command Centre, News Intelligence, Investment Analysis, Risk Management, Buy Decisions, Positions & Exits, Backtesting Lab, Rubrics, Master Brain, Data & System Health, Decision Audit.
+PAGES: Action Center, News Intelligence, Investment Analysis, Risk Management, Buy Decisions, Positions & Exits, Backtesting Lab, Rubrics, Master Brain, Data & System Health, Decision Audit.
 """
 
 
