@@ -27,7 +27,7 @@ jobs:
       ALPACA_DATA_FEED: iex
       WORKER_ID: github-actions
       ANCHORLINE_PG_SCHEMA: ${{ github.event.inputs.schema }}
-      ANCHORLINE_DB: ${{ runner.temp }}/anchorline-run.db
+      ANCHORLINE_DB: /tmp/anchorline-run.db
       PYTHONUNBUFFERED: "1"
     steps:
       - uses: actions/checkout@v4
