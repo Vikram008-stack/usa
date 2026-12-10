@@ -245,7 +245,8 @@ class Worker:
         detail = {"new_events": n, "closed": c, "kill_switch": bool(why) or execution.kill_switch_on(), "mode": execution.get_mode(),
                   "owner": lease.owner_id(), "last_poll_at": lp.get("ts"), "last_poll_ok": lp.get("ok"), "last_poll_articles": lp.get("articles"),
                   "last_sync_at": ls.get("ts"), "last_sync_ok": ls.get("ok"), "last_report_at": rep[0]["g"] if rep else None,
-                  "next_report_ist": daily_report.next_report_time().isoformat()}
+                  "next_report_ist": daily_report.next_report_time().isoformat(),
+                  "interval_s": int(os.getenv("ANCHORLINE_INTERVAL_S", POLL_S)), "run_id": os.getenv("GITHUB_RUN_ID")}
         store.ex("INSERT OR REPLACE INTO worker_heartbeat(id,ts,detail) VALUES(1,?,?)", (store.now(), json.dumps(detail)))
 
     def run(self, stop=lambda: False):

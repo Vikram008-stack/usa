@@ -206,7 +206,7 @@ new MutationObserver(()=>{clearTimeout(window._sk);window._sk=setTimeout(stkInit
 
 
 const agoS=t=>{if(!t)return"—";const s=(Date.now()-new Date(t).getTime())/1000;return s<90?Math.round(s)+" s ago":s<5400?Math.round(s/60)+" min ago":s<172800?(s/3600).toFixed(1)+" h ago":Math.round(s/86400)+" d ago"};
-function workerHealth(){const w=D.worker||{},d=w.detail||{},age=w.heartbeat_age_s,ok=w.alive,cloud=/render|srv-/i.test(d.owner||"");
+function workerHealth(){const w=D.worker||{},d=w.detail||{},age=w.heartbeat_age_s,ok=w.alive,cloud=/render|srv-|github/i.test(d.owner||"");
  const row=(l,v,c)=>`<div class="row"><span>${l}</span><span class="${c||""}">${v}</span></div>`;
  return `<div class="card" style="margin-bottom:18px"><h3>Worker health ${ok?'<span class="chip">running</span>':'<span class="chip bad">stopped</span>'}</h3>
  ${row("Running on",esc(d.owner||"—")+(cloud?" (cloud)":""))}
@@ -215,9 +215,19 @@ function workerHealth(){const w=D.worker||{},d=w.detail||{},age=w.heartbeat_age_
  ${row("Last Supabase sync",d.last_sync_at?agoS(d.last_sync_at)+(d.last_sync_ok?"":" (failed)"):"—",d.last_sync_ok===false?"r":"")}
  ${row("Last daily report",d.last_report_at?agoS(d.last_report_at):"—")}
  ${row("Next scheduled report",d.next_report_ist?new Date(d.next_report_ist).toLocaleString("en-IN",{timeZone:"Asia/Kolkata",day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"})+" IST":"—")}
- <div class="m" style="font-size:11px;margin-top:6px">The worker polls news every 30 s. It keeps running when your laptop is off if it is deployed in the cloud.</div></div>`}
+ <div class="m" style="font-size:11px;margin-top:6px">${d.interval_s&&d.interval_s>60?`Scheduled cloud runs, one every ~${Math.round(d.interval_s/60)} min (GitHub may delay a run by several minutes). Runs without your laptop.`:"The worker polls news every 30 s."}</div></div>`}
 const GC={A:"#2e7d32",B:"#558b2f",C:"#f9a825",D:"#ef6c00",F:"#c62828"};
 const gbadge=g=>`<span style="display:inline-block;min-width:26px;text-align:center;padding:2px 8px;border-radius:6px;font-weight:700;color:#fff;background:${GC[g]||"#888"}">${esc(g||"—")}</span>`;
+async function scanMap(){let T=null;try{T=await api("scan-timeline")}catch(e){}
+ if(!T||!T.hours.length)return `<div class="card" style="margin-bottom:18px"><h3>Scan time map</h3><p class="m">No scans recorded yet.</p></div>`;
+ const S=T.summary,mx=Math.max(1,...T.hours.map(x=>x.scanned)),days={};T.hours.forEach(x=>{(days[x.hour.slice(0,10)]=days[x.hour.slice(0,10)]||{})[+x.hour.slice(11,13)]=x});
+ const cell=x=>{if(!x)return `<td style="background:transparent"></td>`;const dark=!x.polls,a=dark?0:.15+.85*x.scanned/mx;
+  return `<td title="${x.hour} IST: ${x.polls} polls, ${x.scanned} articles scanned, ${x.events} events${dark?" (worker not running)":""}" style="text-align:center;font-size:11px;padding:4px 2px;background:${dark?"#fde8e8":`rgba(37,99,235,${a})`};color:${!dark&&a>.55?"#fff":"#334"}">${dark?"·":x.scanned}</td>`};
+ const head=`<tr><th>Day (IST)</th>${[...Array(24).keys()].map(h=>`<th style="font-size:10px;text-align:center;padding:2px">${h}</th>`).join("")}</tr>`;
+ const body=Object.keys(days).map(d=>`<tr><td style="white-space:nowrap">${d}</td>${[...Array(24).keys()].map(h=>cell(days[d][h])).join("")}</tr>`).join("");
+ return `<div class="card" style="margin-bottom:18px"><h3>Scan time map</h3>
+  <p><b>${S.scanned}</b> articles scanned in <b>${S.polls}</b> polls, <b>${S.events}</b> turned into events. Window ${esc(S.from)} to ${esc(S.to)} IST (${S.hours_total} h): scanning ran in <b>${S.hours_with_scans}</b> h, dark (worker not running) for <b>${S.hours_dark}</b> h. Busiest hour ${esc(S.peak_hour)} IST with ${S.peak_scanned} articles.</p>
+  <div class="scroll"><table>${head}${body}</table></div><p class="m">Each cell is one hour (IST): number of articles scanned. Blue = busier, pink dot = no poll that hour.</p></div>`}
 async function reportCards(){let L=[];try{L=await api("daily-reports")}catch(e){}
  const gen=D.readonly?"":`<button id="genrep" style="float:right">Generate today's report now</button>`;
  if(!L.length)return `<div class="card" style="margin-bottom:18px"><h3>Daily report cards</h3>${gen}<p class="m">No report yet. A report card is created automatically for each day (IST) after the worker has run; the first appears after midnight IST.</p></div>`;
@@ -230,7 +240,9 @@ const R={
 async action(){const o=await api("overview"),P=D.portfolio;
  let h=hd("Action Center","Your autonomous trading operation, at a glance.");
  if(D.kill_switch)h+=`<div class="banner bad">KILL SWITCH ACTIVE: no orders can be submitted.</div>`;
- if(!D.worker.alive)h+=`<div class="banner">Worker is not running (no recent heartbeat). Start it with the worker command in the README. Nothing below is live.</div>`;
+ if(!D.worker.alive){const cl=/github/i.test((D.worker.detail||{}).owner||"");
+  h+=D.clock&&!D.clock.open&&cl?`<div class="banner" style="background:#eef4ff;color:#1e3a8a">Market closed: the automatic cloud worker sleeps outside US market hours and wakes by itself at the next open (Mon-Fri, about 09:00 New York). Nothing to do.</div>`
+   :`<div class="banner">Worker is not running (no recent heartbeat). It starts by itself on the next scheduled cloud run once the cloud worker is set up. Nothing below is live.</div>`}
  h+=`<div class="grid4">${kpi("Portfolio value",usd(P.equity),`${usd(P.equity-P.start)} (${pc((P.equity-P.start)/P.start)})`,sg(P.equity-P.start))}${kpi("Available cash",usd(P.cash),"Starting capital "+usd(P.start,0))}${kpi("Invested capital",usd(P.invested),P.open_count+" active positions")}${kpi("Realised P&L",usd(P.realised),"Unrealised "+usd(P.unrealised),sg(P.unrealised),sg(P.realised))}</div>`;
  h+=`<div class="two"><div class="card"><h3>Portfolio performance</h3>${curve(D.equity_curve,P.start)}</div><div class="card"><h3>System health</h3>
   <div class="row"><span>Market status</span><span class="${D.clock.open?"g":"m"}">${D.clock.open?"Regular hours":"Closed"}</span></div>
@@ -246,6 +258,7 @@ async action(){const o=await api("overview"),P=D.portfolio;
   <div class="card"><h3>Engine activity</h3>${D.activity.length?D.activity.map(a=>`<div class="row"><span>${hm(a.received_at)}&nbsp; ${esc(a.symbol)}</span>${stChip(a.status)}</div>`).join(""):none()}</div></div>`;
  if(!D.readonly)h+=`<div class="card" style="margin-bottom:18px"><h3>Controls</h3><div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><select id="mode">${["A","B","C","D"].map(m=>`<option ${m==D.mode?"selected":""}>${m}</option>`).join("")}</select><button id="setmode">Set mode</button><button id="ks" class="danger">${D.kill_switch?"Release kill switch":"Trip kill switch"}</button></div><p class="m" style="font-size:11px">A research · B live shadow (default) · C engineering paper test ($2,500 cap, typed arming phrase) · D autonomous paper (blocked until a validated, approved configuration exists).</p></div>`;
  h+=workerHealth();
+ h+=await scanMap();
  h+=await reportCards();
  h+=`<div class="card"><h3>Historical zero-trade funnel (research data)</h3>${o.historical_funnel?hbars(Object.entries(o.historical_funnel.status_counts||{}).sort((a,b)=>b[1]-a[1]).map(([k,v])=>({l:k.replace(/_/g," ").toLowerCase(),v,c:/QUAL|APPROV/.test(k)?CL.g:CL.m})),{lw:30}):none()}</div>`;
  main.innerHTML=h;

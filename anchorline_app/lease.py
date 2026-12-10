@@ -26,14 +26,15 @@ def enabled() -> bool:
 
 
 class Lease:
-    def __init__(self, connect=None, owner=None):
+    def __init__(self, connect=None, owner=None, ttl=TTL_S, kind="local"):
+        self.ttl, self.kind = ttl, kind
         self.connect, self.owner, self.held, self.ready, self.last_error, self.last_ok = connect, owner or owner_id(), False, False, None, 0.0
 
     def _conn(self):
         if self.connect:
             return self.connect()
-        import psycopg
-        return psycopg.connect(os.environ["DATABASE_URL"], connect_timeout=10)
+        from . import pg
+        return pg.connect()
 
     def acquire(self) -> bool:
         """True when this process holds the lease after the call. Never raises. On a database outage a holder keeps running until its last
@@ -47,13 +48,21 @@ class Lease:
                     for s in DDL:
                         pg.execute(s)
                     self.ready = True
-                row = pg.execute(UPSERT, (self.owner, socket.gethostname(), TTL_S)).fetchone()
+                row = pg.execute(UPSERT, (self.owner, socket.gethostname(), self.ttl)).fetchone()
+                if row and self.kind == "local" and not self.connect:
+                    # the scheduled cloud runner marks itself primary; a local worker must then stay idle even if the lease row has expired between runs
+                    p = pg.execute("SELECT value FROM engine_state WHERE key='primary_runner'").fetchone()
+                    if p and str(p[0]).strip('"') not in ("", "local"):
+                        pg.execute("UPDATE worker_lease SET expires_at=now() WHERE id=1 AND owner=%s", (self.owner,))
+                        row = None
+                        self.last_error = "primary_runner_is_cloud"
                 pg.commit()
-            self.held, self.last_error, self.last_ok = bool(row), None, time.time()
+            self.held, self.last_ok = bool(row), time.time()
+            self.last_error = None if row else (self.last_error if self.last_error == "primary_runner_is_cloud" else None)
         except Exception as e:  # no provider text in logs
             self.last_error = type(e).__name__
             # a holder keeps going only while its last successful renewal is still safely inside the TTL; nobody promotes itself on an error
-            if self.held and time.time() - self.last_ok > TTL_S - 30:
+            if self.held and time.time() - self.last_ok > self.ttl - 30:
                 self.held = False
         return self.held
 

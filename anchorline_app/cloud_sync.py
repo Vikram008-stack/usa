@@ -34,11 +34,13 @@ def enabled() -> bool:
     return bool(os.getenv("DATABASE_URL"))
 
 
-def push_all(connect=None) -> dict:
-    """Upsert local rows into Postgres. `connect` is injectable for tests. Returns {table: rows_pushed}."""
-    import psycopg
+def push_all(connect=None, delta=None) -> dict:
+    """Upsert local rows into Postgres. `connect` is injectable for tests. Returns {table: rows_pushed}.
+    delta: {table: (where_sql, args)} limits that table to rows changed in this run (the scheduled runner hydrates only part of each table, so it
+    must never push hydrated stand-in rows back). Tables absent from delta are pushed as before."""
+    from . import pg as _pg
     out = {}
-    with (connect or (lambda: psycopg.connect(os.environ["DATABASE_URL"], connect_timeout=15)))() as pg:
+    with (connect or _pg.connect)() as pg:
         if connect is None:
             with pg.cursor() as cur:
                 for stmt in DDL:
@@ -47,8 +49,16 @@ def push_all(connect=None) -> dict:
         for t, (pk, cols) in TABLES.items():
             lim = RECENT.get(t)
             order = {"news_events": "received_at", "ingestion_log": "id", "api_errors": "id", "change_log": "id", "daily_reports": "day"}.get(t)
-            sql = f"SELECT {','.join(cols)} FROM {t}" + (f" ORDER BY {order} DESC LIMIT {lim}" if lim else "")
-            rows = [tuple(r[c] for c in cols) for r in store.q(sql)]
+            args = ()
+            if delta and t in delta and delta[t] is None:
+                out[t] = 0   # explicitly skipped in this push
+                continue
+            if delta and t in delta:
+                w, args = delta[t]
+                sql = f"SELECT {','.join(cols)} FROM {t} WHERE {w}"
+            else:
+                sql = f"SELECT {','.join(cols)} FROM {t}" + (f" ORDER BY {order} DESC LIMIT {lim}" if lim else "")
+            rows = [tuple(r[c] for c in cols) for r in store.q(sql, args)]
             if not rows:
                 out[t] = 0
                 continue

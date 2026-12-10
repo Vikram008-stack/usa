@@ -71,6 +71,15 @@ def _csv(name, **kw):
 
 
 # ------------------------------------------------------------------ pages
+def _alive_limit(hb) -> float:
+    """Seconds without a heartbeat before the worker counts as stopped: 120 s for the always-on loop, 3 x the schedule for the scheduled runner."""
+    try:
+        iv = float(json.loads(hb[0]["detail"] or "{}").get("interval_s") or 30)
+    except Exception:
+        iv = 30.0
+    return max(120.0, 3 * iv)
+
+
 @app.get("/api/overview")
 def overview():
     hb = rows("SELECT * FROM worker_heartbeat")
@@ -83,7 +92,7 @@ def overview():
         p["pnl"] = round(p["pnl"] or 0, 2)
     funnel = json.loads((OUT / "zero_trade_funnel.json").read_text()) if (OUT / "zero_trade_funnel.json").exists() else None
     return J({"mode": execution.get_mode(), "mode_name": execution.MODES[execution.get_mode()], "kill_switch": execution.kill_switch_on(),
-              "worker": {"alive": age is not None and age < 120, "heartbeat_age_s": age, "detail": json.loads(hb[0]["detail"]) if hb else None},
+              "worker": {"alive": age is not None and age < _alive_limit(hb), "heartbeat_age_s": age, "detail": json.loads(hb[0]["detail"]) if hb else None},
               "config_version": brain.active().get("_version"), "events_by_status": by_status, "positions": pos,
               "approved_strategy": store.state_get("strategy_approval"), "validated_strategy": execution.validated_strategy_available(),
               "safety_limits": safety.SAFETY_LOCKED, "historical_funnel": funnel})
@@ -127,8 +136,41 @@ def dashboard():
               "portfolio": {"start": start, "equity": equity, "cash": equity - invested, "invested": invested, "realised": realised, "unrealised": unreal,
                             "open_count": len(openp), "drawdown": max(0.0, (start - equity) / start), "exposure": invested / equity if equity else None},
               "equity_curve": curve, "pipeline": pipe, "open_positions": openp[:8], "activity": activity,
-              "worker": {"alive": age is not None and age < 120, "heartbeat_age_s": age, "detail": json.loads(hb[0]["detail"]) if hb and hb[0]["detail"] else None}, "sources": last_ing, "limits": safety.SAFETY_LOCKED,
+              "worker": {"alive": age is not None and age < _alive_limit(hb), "heartbeat_age_s": age, "detail": json.loads(hb[0]["detail"]) if hb and hb[0]["detail"] else None}, "sources": last_ing, "limits": safety.SAFETY_LOCKED,
               "unread_waiting": sum(n for (stg, sts), n in bad.items() if sts == "WAITING_CONFIRMATION")})
+
+
+@app.get("/api/scan-timeline")
+def scan_timeline():
+    """Hour-by-hour map (IST) from the first scan to now: polls made, articles scanned, events created. Hours with no poll = worker not running."""
+    from datetime import datetime, timedelta, timezone
+    ist = timezone(timedelta(hours=5, minutes=30))
+    ing = [dict(r, n=r["rows"]) for r in rows("SELECT ts, ok, rows, source FROM ingestion_log ORDER BY ts") if str(r["source"]).startswith("alpaca")]
+    ev = rows("SELECT received_at FROM news_events")
+    if not ing:
+        return J({"hours": [], "summary": {}})
+    key = lambda t: datetime.fromisoformat(t).astimezone(ist).replace(minute=0, second=0, microsecond=0)
+    H = {}
+    for r in ing:
+        h = H.setdefault(key(r["ts"]), {"polls": 0, "failed": 0, "scanned": 0, "events": 0})
+        h["polls"] += 1
+        h["scanned"] += r["n"] or 0
+        h["failed"] += 0 if r["ok"] else 1
+    for r in ev:
+        h = H.get(key(r["received_at"]))
+        if h:
+            h["events"] += 1
+    a, b = min(H), key(datetime.now(timezone.utc).isoformat())
+    out, t = [], a
+    while t <= b:
+        v = H.get(t, {"polls": 0, "failed": 0, "scanned": 0, "events": 0})
+        out.append({"hour": t.strftime("%Y-%m-%d %H:00"), **v})
+        t += timedelta(hours=1)
+    live = [x for x in out if x["polls"]]
+    peak = max(out, key=lambda x: x["scanned"])
+    return J({"hours": out, "summary": {"from": out[0]["hour"], "to": out[-1]["hour"], "hours_total": len(out), "hours_with_scans": len(live), "hours_dark": len(out) - len(live),
+              "scanned": sum(x["scanned"] for x in out), "events": sum(x["events"] for x in out), "polls": sum(x["polls"] for x in out),
+              "peak_hour": peak["hour"], "peak_scanned": peak["scanned"]}})
 
 
 @app.get("/api/daily-reports")
