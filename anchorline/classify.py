@@ -106,6 +106,18 @@ SIG_BASE = {("A", "Future guidance"): 75, ("A", "Earnings surprise"): 80, ("A", 
             ("B", "Contract cancellations"): 55, ("D", "FDA approvals"): 75, ("D", "Fines"): 55,
             ("D", "Investigations"): 55, ("D", "Lawsuits"): 45, ("C", "Product recalls"): 60,
             ("C", "Cybersecurity incidents"): 55, ("C", "Product launches"): 40}
+def _wb(rx):
+    """Every alternative must start at a word boundary, so a keyword cannot match inside another word
+    ("merge" inside "Emergent", "order" inside "border", "hack" inside "Shackleton"). Stems still match their own endings ("acqui" -> "acquires")."""
+    if isinstance(rx, str):
+        return r"\b(?:" + rx + ")"
+    return re.compile(r"\b(?:" + rx.pattern + ")", rx.flags)
+
+
+CAT = [(c, nm, _wb(rx)) for c, nm, rx in CAT]
+SUBCAT = {k: [(n_, _wb(r_)) for n_, r_ in v] for k, v in SUBCAT.items()}
+POS, NEG, RUMOR = _wb(POS), _wb(NEG), _wb(RUMOR)
+
 CAT_BASE = {"A": 65, "B": 35, "C": 35, "D": 45, "E": 30}
 STOP = set("a an the and or of to in on for with by at from as is are its it's inc corp co company announces announce reports "
            "report new says said will after into over under amid than that this their his her".split())
