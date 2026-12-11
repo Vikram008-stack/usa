@@ -569,17 +569,85 @@ setInterval(()=>{if(["action","command","news","positions"].includes((location.h
 <div id="chat" role="dialog" aria-label="Ask a doubt"><header><div>Ask a doubt<small>Explains this dashboard and its rules. Cannot trade or change anything.</small></div><button id="chatx" aria-label="Close" style="background:none;border:0;font-size:20px;cursor:pointer">×</button></header><div id="cmsgs"></div><form id="cform"><input id="cin" maxlength="500" placeholder="e.g. Why was this event rejected?" autocomplete="off"><button class="pri" id="csend">Send</button></form></div>
 <script>
 (function(){const box=document.getElementById("chat"),msgs=document.getElementById("cmsgs"),inp=document.getElementById("cin"),hist=[];let busy=false;
- const SUG=["Why are there 0 approvals?","What does the investment matrix mean?","What is a shadow mode?","What do the safety limits do?"];
+ const SUG=["What can I do on this page?","Why are there 0 approvals?","What does the investment matrix mean?","What is a shadow mode?","What do the safety limits do?"];
  function fmt(t){return t.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/`([^`]+)`/g,"<code>$1</code>").replace(/^\s*[*-] /gm,"• ")}
  function add(t,c){const d=document.createElement("div");d.className="cm "+c;d.textContent=t;msgs.appendChild(d);msgs.scrollTop=msgs.scrollHeight;return d}
- function greet(){add("Hi! Ask me anything about this dashboard: what a number means, why an event was rejected, or how a rule works. I can only explain; I cannot trade or change settings.","b");
+ function greet(){add("Hi! On this page: "+((window.GUIDE_FOR_CHAT&&window.GUIDE_FOR_CHAT().split("\n")[0])||"")+" Ask me anything about this dashboard: what a number means, why an event was rejected, or how a rule works. I can only explain; I cannot trade or change settings.","b");
   const s=document.createElement("div");s.className="csug";SUG.forEach(q=>{const b=document.createElement("button");b.type="button";b.textContent=q;b.onclick=()=>{s.remove();send(q)};s.appendChild(b)});msgs.appendChild(s)}
- async function send(q){if(busy||!q.trim())return;busy=true;add(q,"u");inp.value="";const w=add("Thinking…","b");
+ async function send(q){if(busy||!q.trim())return;if(/what can i do|features|how (do i|to) use|guide|tour|what.*(this page|here)/i.test(q)&&window.GUIDE_FOR_CHAT){add(q,"u");inp.value="";const w=add("","b");w.innerHTML=fmt(window.GUIDE_FOR_CHAT());return}busy=true;add(q,"u");inp.value="";const w=add("Thinking…","b");
   try{const r=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json","X-Anchorline":"1"},body:JSON.stringify({question:q,history:hist.slice(-6),event_id:(typeof SEL!=="undefined"&&SEL.chatEvent)||null})});const j=await r.json().catch(()=>({}));
    if(j.ok){w.innerHTML=fmt(j.answer);hist.push({role:"user",text:q},{role:"model",text:j.answer})}else{w.className="cm e";w.textContent=j.reason||j.detail||"Sorry, the assistant is unavailable."}}
   catch(e){w.className="cm e";w.textContent="Network error. Please try again."}busy=false;msgs.scrollTop=msgs.scrollHeight}
  document.getElementById("chatb").onclick=()=>{box.classList.toggle("on");if(box.classList.contains("on")){if(!msgs.children.length)greet();inp.focus()}};
  document.getElementById("chatx").onclick=()=>box.classList.remove("on");
  document.getElementById("cform").onsubmit=e=>{e.preventDefault();send(inp.value)}})();
+</script>
+<style>
+#guideb{position:fixed;right:178px;bottom:22px;z-index:50;display:flex;align-items:center;gap:6px;background:#fff;color:#0f172a;border:1.5px solid #0f9d7a;border-radius:999px;padding:11px 16px;font:inherit;font-weight:600;cursor:pointer;box-shadow:0 6px 18px #0f172a22}
+#guideb:hover{background:#ecfdf5}
+#gp{position:fixed;right:22px;bottom:78px;z-index:55;width:400px;max-width:calc(100vw - 30px);max-height:calc(100vh - 110px);overflow:auto;background:#fff;border-radius:16px;box-shadow:0 18px 50px #0f172a40;display:none;padding:16px 18px}
+#gp.on{display:block}#gp h4{margin:0 0 4px;font-size:16px}#gp .gs{color:#64748b;font-size:12px;margin-bottom:10px}
+#gp .gi{display:flex;gap:10px;padding:9px 0;border-top:1px solid #e2e8f0;align-items:flex-start}#gp .gi b{display:block;font-size:13px}#gp .gi span{font-size:12px;color:#475569}
+#gp .gi button{margin-left:auto;flex:none;border:1px solid #0f9d7a;background:#fff;color:#0f766e;border-radius:8px;padding:4px 10px;font-size:12px;cursor:pointer}
+#gp .go{display:flex;gap:8px;margin:8px 0}#gp .go button{border:0;background:#0f9d7a;color:#fff;border-radius:10px;padding:8px 14px;font:inherit;font-weight:600;cursor:pointer}#gp .go button.s{background:#f1f5f9;color:#0f172a}
+.gpulse{outline:3px solid #f59e0b!important;outline-offset:4px;border-radius:10px;animation:gp 1s ease 3}
+@keyframes gp{50%{outline-color:#fde68a}}
+#tr{position:fixed;z-index:60;border-radius:12px;box-shadow:0 0 0 9999px #0f172a99;pointer-events:none;transition:all .35s ease;display:none}
+#tt{position:fixed;z-index:61;width:320px;max-width:calc(100vw - 30px);background:#fff;border-radius:14px;padding:14px 16px;box-shadow:0 14px 40px #0f172a55;display:none}
+#tt h5{margin:0 0 4px;font-size:15px}#tt p{margin:0 0 10px;font-size:13px;color:#334155}#tt .tb{display:flex;gap:8px;align-items:center}#tt .tb button{border:0;border-radius:8px;padding:7px 12px;font:inherit;font-weight:600;cursor:pointer;background:#0f9d7a;color:#fff}#tt .tb button.s{background:#f1f5f9;color:#0f172a}#tt .tb small{margin-left:auto;color:#64748b}
+.gtoast{position:fixed;right:22px;bottom:130px;z-index:49;background:#0f172a;color:#fff;border-radius:12px;padding:10px 14px;font-size:13px;display:flex;gap:10px;align-items:center;box-shadow:0 10px 30px #0f172a55}.gtoast button{border:0;border-radius:8px;padding:5px 10px;cursor:pointer;font:inherit;background:#34d399;color:#0f172a;font-weight:600}.gtoast button.s{background:transparent;color:#cbd5e1}
+</style>
+<button id="guideb" aria-label="What can I do on this page?">? What can I do here</button>
+<div id="gp" role="dialog" aria-label="Page guide"></div><div id="tr"></div><div id="tt"></div>
+<script>
+const GUIDE={
+today:{title:"Today",lead:"One screen that answers: did it start, what did it read, did it buy, what must be sold, did the report go out.",items:[
+ {q:".banner",t:"The one-sentence summary",d:"Built from the records: events reviewed, stocks bought, trades closed, and the plain reason when nothing was bought."},
+ {q:"a[href='#rules?tab=connections']",t:"Connections-need-attention link",d:"Click it to open API Connections: every service, its status, last check and what stops working if it fails."},
+ {q:"#sp",t:"Top-5 news spotlight",d:"Rotates every 6 seconds. Hover to pause, click a thumbnail to jump, click the picture to open that event's full decision record."},
+ {h:"Quiet-day summary",t:"Funnel sentence",d:"Reviewed / reached analysis / watchlist / rejected / buys. 'Open every event' goes to the filtered list."},
+ {h:"Portfolio value over time",t:"Value chart",d:"Dots are real values; the dashed line is the $100,000 start. Hover a dot for its value."},
+ {h:"Activity today",t:"Activity list",d:"Every row is a decision. Click one to see the news, the reason, the safety checks and any order."}]},
+news:{title:"News & Orders",lead:"Why did we buy, watch or skip each piece of news?",items:[
+ {h:"Filters",t:"Filters and search",d:"Chips (Bought / Sold / Watching / Skipped / Order failed) plus search, company, category, source, stage, minimum score, time window and sort. 'Clear' resets all."},
+ {h:"News funnel",t:"Clickable funnel",d:"Every number opens exactly the events behind it (reached, passed, watchlist, stopped at each stage)."},
+ {q:"#evl",t:"Event list",d:"Click any row for its full record: original article, what changed, why the engine acted, safety checks, order and fill history, outcome."},
+ {q:"details",t:"See calculation",d:"On an event page: every score, weight and the rule version used for that decision."}]},
+holdings:{title:"Portfolio & Exits",lead:"What do we own, and when must each position be sold?",items:[
+ {h:"Max 10% in one stock",t:"Three safeguards",d:"10% single-stock cap, cash after pending buys, and the 3-trading-day sell-by. Each shows its live status."},
+ {h:"Open holdings",t:"Holdings table",d:"Shares, buy price, current price with its timestamp, share of portfolio, sell-by in IST with ET, and exit status (Monitoring, Sell due, Sell submitted, Partially sold, Sold, Overdue)."},
+ {h:"Closed trades",t:"Closed trades",d:"A trade counts toward the 20 only when it is bought and fully sold. Click the news link to see its full lifecycle."},
+ {q:".banner",t:"Broker banner",d:"Shows when broker data is stale or unavailable. Unavailable is never shown as zero."}]},
+rules:{title:"Reports & Rules",lead:"Did the committee hear from us, and did its instruction take effect?",items:[
+ {q:".chip",t:"Tabs",d:"Reports (generated / sent / delivery confirmed), Instructions (verified incoming rule changes), Cost & source reliability, API Connections."},
+ {q:"#chk",t:"Check now",d:"Manager only. Runs safe read-only checks of every service. It never places an order, sends an email or shows a key."},
+ {h:"API Connections",t:"Connection table",d:"Status, last checked, last success, and the real impact if the service fails. Stale results say 'Last worked at...'."}]},
+strategy:{title:"Strategy Lab",lead:"The strategy as pictures.",items:[
+ {h:"1 · How news becomes a trade",t:"Flow diagram",d:"Today's real counts at each stage and what stops events."},
+ {h:"2 · What the news score is made of",t:"Score bars",d:"Longer bar = bigger weight in that score."},
+ {h:"Investment decision grid: event strength × company strength",t:"Decision grid",d:"Green proceeds to risk checks, yellow waits, red rejects."},
+ {h:"Hard safety limits (locked, cannot be changed by email or screen)",t:"Safety limits",d:"The walls around every trade. Real-money trading is permanently off."},
+ {h:"Every trade lives at most 3 US trading days",t:"Exit timeline",d:"Day 1 buy, day 2 monitor, day 3 sell before the close."}]},
+system:{title:"System Health",lead:"Is the engine alive and on time?",items:[
+ {h:"Last activity",t:"Last activity",d:"Last news poll, database sync and report, from stored timestamps. Opening this page cannot make a stopped worker look healthy."},
+ {h:"Recent errors",t:"Recent errors",d:"Every logged error with its source and time."}]},
+my:{title:"My Portfolio",lead:"Your family's allocation only.",items:[{q:".banner",t:"Allocation status",d:"Shows your allocation, value and return. If allocation data is missing it says so."}]}};
+function pageKey(){return (location.hash||"#today").slice(1).split(/[?/]/)[0]}
+function gFind(x){if(x.q){const e=document.querySelector(x.q);if(e)return e}if(x.h){return [...document.querySelectorAll("h3,h2,summary,button,a")].find(e=>e.textContent.trim().startsWith(x.h))||null}return null}
+function gItems(){const g=GUIDE[pageKey()];if(!g)return[];return g.items.map(x=>({...x,el:gFind(x)})).filter(x=>x.el)}
+function gShow(el){el.scrollIntoView({behavior:"smooth",block:"center"});el.classList.add("gpulse");setTimeout(()=>el.classList.remove("gpulse"),3200)}
+function gOpen(){const g=GUIDE[pageKey()],gp=document.getElementById("gp");if(!g){gp.innerHTML="<h4>Guide</h4><div class='gs'>No guide for this page.</div>"}else{const it=gItems();
+ gp.innerHTML=`<h4>${g.title}: what you can do here</h4><div class="gs">${g.lead}</div><div class="go"><button id="gtour">Start 30-second tour</button><button class="s" id="gx">Close</button></div>`+it.map((x,i)=>`<div class="gi"><div><b>${x.t}</b><span>${x.d}</span></div><button data-i="${i}">Show me</button></div>`).join("");
+ gp.querySelectorAll("button[data-i]").forEach(b=>b.onclick=()=>gShow(it[+b.dataset.i].el));document.getElementById("gtour").onclick=()=>{gp.classList.remove("on");gTour(it)};document.getElementById("gx").onclick=()=>gp.classList.remove("on")}
+ gp.classList.add("on")}
+function gTour(it){if(!it.length)return;let i=0;const tr=document.getElementById("tr"),tt=document.getElementById("tt");
+ const stop=()=>{tr.style.display=tt.style.display="none"},step=()=>{const x=it[i];x.el.scrollIntoView({block:"center"});setTimeout(()=>{const r=x.el.getBoundingClientRect(),p=8;Object.assign(tr.style,{display:"block",left:r.left-p+"px",top:r.top-p+"px",width:r.width+2*p+"px",height:r.height+2*p+"px"});
+  tt.innerHTML=`<h5>${x.t}</h5><p>${x.d}</p><div class="tb"><button class="s" id="tp">Back</button><button id="tn">${i==it.length-1?"Done":"Next"}</button><button class="s" id="ts">Skip</button><small>${i+1} / ${it.length}</small></div>`;tt.style.display="block";
+  const below=r.bottom+tt.offsetHeight+24<innerHeight;tt.style.top=(below?r.bottom+16:Math.max(12,r.top-tt.offsetHeight-16))+"px";tt.style.left=Math.min(Math.max(12,r.left),innerWidth-340)+"px";
+  document.getElementById("tn").onclick=()=>{if(i>=it.length-1)stop();else{i++;step()}};document.getElementById("tp").onclick=()=>{if(i>0){i--;step()}};document.getElementById("ts").onclick=stop},250)};step()}
+document.getElementById("guideb").onclick=()=>{const gp=document.getElementById("gp");gp.classList.contains("on")?gp.classList.remove("on"):gOpen()};
+let gLast="";new MutationObserver(()=>{const k=pageKey();if(k===gLast||!document.querySelector("#main h1"))return;gLast=k;document.getElementById("gp").classList.remove("on");
+ if(GUIDE[k]&&!localStorage.getItem("g_"+k)){localStorage.setItem("g_"+k,"1");setTimeout(()=>{if(pageKey()!==k)return;const t=document.createElement("div");t.className="gtoast";t.innerHTML=`<span>New on <b>${GUIDE[k].title}</b>? See what you can do here.</span><button id="gy">Show me</button><button class="s" id="gn">Later</button>`;document.body.appendChild(t);t.querySelector("#gy").onclick=()=>{t.remove();gOpen()};t.querySelector("#gn").onclick=()=>t.remove();setTimeout(()=>t.remove(),12000)},1200)}}).observe(document.getElementById("main"),{childList:true});
+window.GUIDE_FOR_CHAT=()=>{const g=GUIDE[pageKey()];return g?`On **${g.title}** you can:\n`+gItems().map(x=>"- **"+x.t+"**: "+x.d).join("\n")+"\n\nPress the '? What can I do here' button for a guided tour.":"I don't have a guide for this page."};
 </script>
 </body></html>
