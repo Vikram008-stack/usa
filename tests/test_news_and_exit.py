@@ -47,9 +47,11 @@ def test_regulatory_approval():
     assert r["category"] == "D" and r["sentiment"] == "positive"
 
 
-def test_analyst_note_is_not_an_event():
+def test_analyst_note_is_an_other_event_skipped_for_insufficient_evidence():
     r = decision.classify_one(art("Morgan Stanley Adjusts Price Target on Pfizer to $40"))
-    assert r["category"] == "Other" and any("non-event" in x for x in r["mandatory_rejections"])
+    assert r["category"] == "Other event" and r["subcategory"] == "Analyst action"
+    assert any(x.startswith("Skipped.") and "insufficient evidence" in x for x in r["mandatory_rejections"])
+    assert not any("non-event" in x for x in r["mandatory_rejections"])
 
 
 def test_negative_macro_event_not_company_specific():

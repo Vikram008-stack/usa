@@ -119,6 +119,8 @@ def decisive_reason(e, j):
     if j.get("final_stage") == "stage1" or views.stage_of(e) == 1:
         mr = s1.get("mandatory_rejections") or []
         if mr:
+            if str(mr[0]).startswith("Skipped."):
+                return str(mr[0])                       # the specific missing fact, already in plain English
             return "Not a tradable company event: " + str(mr[0]).replace("_", " ")
         if str(s1.get("sentiment")) not in ("positive",):
             return f"The news was {s1.get('sentiment') or 'not clearly positive'}, and the engine only buys on positive company news"
@@ -329,7 +331,19 @@ def trade(event_id: str):
              {"step": "Buy filled", "done": filled, "detail": ("Filled in the " + where if mock else "Confirmed by Alpaca") if filled else "No broker-confirmed fill"},
              {"step": "Sell submitted", "done": any(o["side"] == "sell" for o in orders), "detail": ""},
              {"step": "Sell filled", "done": bool(sold and any(o["side"] == "sell" and (o["confirmed_by_broker"] or (o["mock"] and o["filled_qty"] > 0)) for o in orders)), "detail": ("Filled in the " + where if mock else "Confirmed by Alpaca") if sold else ""}]
-    return J({**base, "reason": decisive_reason(rows("SELECT * FROM news_events WHERE event_id=?", (event_id,))[0], j), "lifecycle": steps, "orders": orders,
+    el = (j.get("stage1") or {}).get("eligibility")
+    idn = (j.get("stage1") or {}).get("identity") or {}
+    fields = j.get("eligibility_fields") or {"company_eligibility": {"status": "eligible" if idn.get("status") == "CONFIRMED" else "not confirmed", "rule": "ticker confirmed as the company in the news by the identity check"},
+                                              "research_coverage": {"status": "not reached", "rule": "checked at the investment stage"},
+                                              "news_classification": {"category": (j.get("stage1") or {}).get("category"), "subcategory": (j.get("stage1") or {}).get("subcategory")}}
+    fq = None
+    if el:
+        q4 = el.get("q4") or {}
+        fq = [{"q": "What specifically happened, when, and according to which source?", "a": f"{el.get('q1')} · {el.get('source') or 'source unknown'} · {el.get('when') or 'time unknown'}"},
+              {"q": "Which US stock is affected, and what is the evidence?", "a": f"{(j.get('symbol') or '')}: {(el.get('q2') or {}).get('evidence')}"},
+              {"q": "What changed that could matter over the next three trading days?", "a": el.get("q3") or "Nothing specific was identified"},
+              {"q": "Is there enough credible evidence to send it to investment analysis?", "a": ("Yes. " + str(q4.get("decisive_evidence"))) if q4.get("enough") else ("No. " + str(q4.get("missing_fact")))}]
+    return J({**base, "four_questions": fq, "eligibility_fields": fields, "reason": decisive_reason(rows("SELECT * FROM news_events WHERE event_id=?", (event_id,))[0], j), "lifecycle": steps, "orders": orders,
               "positions": [{"kind": LABEL.get(p["kind"], p["kind"]), "status": p["status"], "qty": p["qty"], "entry_price": p["entry_price"], "exit_price": p["exit_price"], "pnl": p["pnl"],
                              "sell_by": both(p["deadline"]), "exit_reason": p["exit_reason"]} for p in ps],
               "news": {"url": ev.get("url"), "published": both(ev.get("published_at")), "source": ev.get("source")},

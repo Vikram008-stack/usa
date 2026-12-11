@@ -84,7 +84,7 @@ def _aliases():
 
 
 # ---------------------------------------------------------------- stage 1
-def classify_one(a: dict) -> dict:
+def classify_one(a: dict, legacy: bool = False) -> dict:
     """a: {id, symbol, headline, summary, content, source, url, created_at}."""
     sym = a["symbol"]
     head, summ, cont = a.get("headline") or "", a.get("summary") or "", a.get("content") or ""
@@ -93,8 +93,10 @@ def classify_one(a: dict) -> dict:
     if not a.get("created_at"):
         reject.append("missing original publication timestamp")
     cat, sub, matched = "Unknown", "Unknown", False
-    if C.OTHER.search(head):
-        cat, sub = "Other", "Non-event (analyst note, schedule, conference)"
+    deal = (not legacy) and bool(re.search(r"\b(acquir\w*|acquisition|merger|joint venture|divest\w*)\b", head, re.I)) and not re.search(r"price target|upgrades?|downgrades?|analyst|to present|conference", head, re.I)
+    if C.OTHER.search(head) and not deal:
+        if legacy:
+            cat, sub = "Other", "Non-event (analyst note, schedule, conference)"
     else:
         for c, nm, rx in C.CAT:
             if rx.search(head) or rx.search(summ):
@@ -103,6 +105,8 @@ def classify_one(a: dict) -> dict:
                     if re.search(srx, text, re.I):
                         sub = sn; break
                 break
+    if not legacy and not matched:
+        cat, sub = "Unclassified", "Unclassified"
     secondary = [c for c, nm, rx in C.CAT if c != cat and (rx.search(head) or rx.search(summ))]
     p = len(C.POS.findall(head)) * 2 + len(C.POS.findall(summ))
     n = len(C.NEG.findall(head)) * 2 + len(C.NEG.findall(summ))
@@ -125,7 +129,24 @@ def classify_one(a: dict) -> dict:
         cred = 95
     else:
         cred = 60
+    assessment = None
+    if not legacy:
+        from . import eligibility
+        assessment = eligibility.assess(a, cat, sub, matched, sent, ident["status"] == "CONFIRMED", in_head, rumor, bool(C.OFFICIAL.search(head)), tag_names=names)
+        if assessment.get("category_override"):          # the article itself cites a separate verifiable development: assess THAT on its own evidence
+            cat, sub = assessment["category_override"], assessment["subcategory_override"]
+            snip = assessment["separate_development"]["evidence"]
+            p2, n2 = len(C.POS.findall(snip)), len(C.NEG.findall(snip))
+            sent = "positive" if p2 > n2 else "negative" if n2 > p2 else "neutral"
+        elif assessment["label"] == "Other event":
+            cat, sub = "Other event", assessment["kind"]
+        elif assessment["label"] == "Unclassified":
+            cat, sub = "Unclassified", "Unclassified"
+        if assessment.get("sentiment_override"):
+            sent = assessment["sentiment_override"]
     sig = C.SIG_BASE.get((cat, sub), C.CAT_BASE.get(cat, 15))
+    if assessment and assessment.get("significance") is not None and cat in ("Other event", "Unclassified"):
+        sig = assessment["significance"]
     amt = C.parse_money(text + " " + cont[:300])
     ratio = None
     if cat == "B" and amt:
@@ -136,10 +157,13 @@ def classify_one(a: dict) -> dict:
             ratio = None
         if ratio is not None:
             sig += 40 if ratio >= .10 else 30 if ratio >= .05 else 20 if ratio >= .03 else 10 if ratio >= .01 else 0
-    if cat == "Other":
-        sig = 10; reject.append("non-event category (outside five primary categories)")
-    if cat == "Unknown":
-        reject.append("category unknown")
+    if legacy:
+        if cat == "Other":
+            sig = 10; reject.append("non-event category (outside five primary categories)")
+        if cat == "Unknown":
+            reject.append("category unknown")
+    elif assessment and assessment.get("skip_reason"):
+        reject.append(assessment["skip_reason"])          # the specific missing fact, not the category label, is what stops the event
     sig = min(sig, 100)
     W = C.W_NEWS
     score = W["credibility"] * cred + W["significance"] * sig + W["relevance"] * relevance + W["confirmation"] * conf + W["freshness"] * 100
@@ -149,7 +173,7 @@ def classify_one(a: dict) -> dict:
             "credibility": cred, "materiality": sig, "relevance": relevance, "confirmation": conf, "freshness": 100,
             "news_score": round(score, 1), "deal_value_usd": amt, "deal_to_revenue_ratio": ratio,
             "classification_confidence": confidence, "confidence_note": "heuristic rule-match strength, UNCALIBRATED (audited accuracy 74% category / 79% sentiment)",
-            "identity": ident, "mandatory_rejections": reject}
+            "identity": ident, "mandatory_rejections": reject, "eligibility": assessment}
 
 
 @lru_cache(maxsize=1)
@@ -159,12 +183,12 @@ def _rev():
 
 
 # ---------------------------------------------------------------- full journey
-def run_pipeline(a: dict, market: dict, portfolio: safety.Portfolio, cfg: dict, recent_negative_news: int = 0, contradictory: bool = False) -> dict:
+def run_pipeline(a: dict, market: dict, portfolio: safety.Portfolio, cfg: dict, recent_negative_news: int = 0, contradictory: bool = False, legacy: bool = False) -> dict:
     """market: {price(last/ask), bid, ask, spread_pct, data_age_s, prev_close, halted}. Returns the decision journey."""
     apply_config(cfg)
     ecfg = engine_config(cfg)
     j = {"config_version": cfg.get("_version"), "event_id": f"NEWS-{a['id']}", "symbol": a["symbol"], "inputs": {k: a.get(k) for k in ("headline", "source", "url", "created_at")}}
-    s1 = classify_one(a)
+    s1 = classify_one(a, legacy=legacy)
     j["stage1"] = s1
     bands = cfg["stage1"]["decision_bands"]
     s1["decision"] = "Reject (mandatory)" if s1["mandatory_rejections"] else next(b["decision"] for b in bands if s1["news_score"] >= b["min"])
@@ -173,16 +197,21 @@ def run_pipeline(a: dict, market: dict, portfolio: safety.Portfolio, cfg: dict, 
         s1["decision"] = "Reject (mandatory)"
     if s1.get("identity", {}).get("status") == "QUARANTINED":
         return _finish(j, "QUARANTINED_ENTITY", "ticker tag not verified (" + s1["identity"]["rule"] + "): " + s1["identity"]["reason"], stage="stage1")
-    if s1["mandatory_rejections"] or s1["category"] not in list("ABCD"):
-        return _finish(j, "REJECTED_LOW_SCORE", "; ".join(s1["mandatory_rejections"]) or "category outside A-D", stage="stage1")
+    ok_cats = list("ABCD") if legacy else list("ABCD") + ["Other event", "Unclassified"]
+    if s1["mandatory_rejections"] or s1["category"] not in ok_cats:
+        return _finish(j, "REJECTED_LOW_SCORE", "; ".join(s1["mandatory_rejections"]) or "macro news (category E) is not specific to one company", stage="stage1")
     if s1["sentiment"] != "positive":
         return _finish(j, "REJECTED_LOW_SCORE", f"long-only engine: sentiment is {s1['sentiment']}", stage="stage1")
     if s1["news_score"] < cfg["stage1"]["decision_bands"][2]["min"]:
         return _finish(j, "REJECTED_LOW_SCORE", "news score below 50", stage="stage1")
     # ---- data availability
     uni = DATA.universe().set_index("symbol")
+    j["eligibility_fields"] = {
+        "company_eligibility": {"status": "eligible" if s1["identity"]["status"] == "CONFIRMED" else "not confirmed", "rule": "ticker confirmed as the company in the news by the identity check"},
+        "research_coverage": {"status": "covered" if a["symbol"] in uni.index else "Insufficient historical data", "rule": "has history in the 98-stock research set (needed for the company score and similar-event statistics)"},
+        "news_classification": {"category": s1["category"], "subcategory": s1["subcategory"]}}
     if a["symbol"] not in uni.index:
-        return _finish(j, "BLOCKED_MISSING_DATA", "symbol not in the 98-stock universe", stage="stage2")
+        return _finish(j, "BLOCKED_MISSING_DATA", "Insufficient historical data: this company is not in the 98-stock research set", stage="stage2")
     sector, etf = uni.loc[a["symbol"], "sector"], uni.loc[a["symbol"], "sector_etf"]
     today = pd.Timestamp.now(tz="America/New_York").tz_localize(None).normalize()
     cq = F.company_quality(a["symbol"], today, sector, etf)
