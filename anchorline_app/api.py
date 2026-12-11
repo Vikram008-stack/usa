@@ -190,8 +190,10 @@ def scan_timeline():
     """Hour-by-hour map (IST) from the first scan to now: polls made, articles scanned, events created. Hours with no poll = worker not running."""
     from datetime import datetime, timedelta, timezone
     ist = timezone(timedelta(hours=5, minutes=30))
-    ing = [dict(r, n=r["rows"]) for r in rows("SELECT ts, ok, rows, source FROM ingestion_log ORDER BY ts") if str(r["source"]).startswith("alpaca")]
-    ev = rows("SELECT received_at FROM news_events")
+    start = datetime.fromisoformat(os.getenv("ANCHORLINE_SCAN_FROM", "2026-12-11T08:00:00+05:30")).astimezone(timezone.utc)   # the map begins here (earlier days are hidden, not deleted)
+    inside = lambda t: datetime.fromisoformat(t).astimezone(timezone.utc) >= start
+    ing = [dict(r, n=r["rows"]) for r in rows("SELECT ts, ok, rows, source FROM ingestion_log ORDER BY ts") if str(r["source"]).startswith("alpaca") and inside(r["ts"])]
+    ev = [r for r in rows("SELECT received_at FROM news_events") if inside(r["received_at"])]
     if not ing:
         return J({"hours": [], "summary": {}})
     key = lambda t: datetime.fromisoformat(t).astimezone(ist).replace(minute=0, second=0, microsecond=0)
