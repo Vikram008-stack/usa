@@ -1,0 +1,540 @@
+{
+ "label": "DIAGNOSIS + REPLAY (separate from live decisions)",
+ "funnel": {
+  "events": 107,
+  "passed_news": 20,
+  "watchlisted": 12,
+  "skipped_at_investment": 8,
+  "reached_risk": 0
+ },
+ "table": [
+  {
+   "event_id": "NEWS-141682684-NVDA",
+   "ticker": "NVDA",
+   "event": "Aleria Adopts NVIDIA OpenShell Reference Architecture for AI Agent Security",
+   "company_score": 72.2,
+   "company_band": "Medium",
+   "event_score": 55.0,
+   "event_band": "Low",
+   "expected_net_return_pct": -0.028,
+   "sample": 852,
+   "group": "source+category+subcategory",
+   "fallback_level": null,
+   "failed_rules": [
+    "investment matrix: company 72 (Medium), event 55 (Low) -> Reject (required: High band (80+) on company or event, or Medium/Medium with additional checks; Medium starts at 60)",
+    "positive expected net return after costs: -0.028% from 852 past events (source+category+subcategory) (required: above 0% and at least 30 comparable events)"
+   ],
+   "what_would_change": [
+    "event score 55 -> 60 (+5) just to reach Medium/Medium, which is still only Wait (a High band is needed to pass)",
+    "similar past events would have to have made money after costs; history cannot change, so only a different comparison group (a pending fact) or new data could"
+   ],
+   "last_recheck": "never: the worker only processes newly arrived articles"
+  },
+  {
+   "event_id": "NEWS-141808066-MSFT",
+   "ticker": "MSFT",
+   "event": "Emergent Software Achieves Microsoft Frontier Partner Specialization",
+   "company_score": 56.4,
+   "company_band": "Low",
+   "event_score": 58.3,
+   "event_band": "Low",
+   "expected_net_return_pct": -0.057,
+   "sample": 78,
+   "group": "source+category+subcategory",
+   "fallback_level": null,
+   "failed_rules": [
+    "investment matrix: company 56 (Low), event 58 (Low) -> Reject (required: High band (80+) on company or event, or Medium/Medium with additional checks; Medium starts at 60)",
+    "positive expected net return after costs: -0.057% from 78 past events (source+category+subcategory) (required: above 0% and at least 30 comparable events)"
+   ],
+   "what_would_change": [
+    "event score 58 -> 60 (+2); company score 56 -> 60 (+4) just to reach Medium/Medium, which is still only Wait (a High band is needed to pass)",
+    "similar past events would have to have made money after costs; history cannot change, so only a different comparison group (a pending fact) or new data could"
+   ],
+   "last_recheck": "never: the worker only processes newly arrived articles"
+  },
+  {
+   "event_id": "NEWS-141808073-AMZN",
+   "ticker": "AMZN",
+   "event": "Amazon Developing New Mobile AI Devices for 2027",
+   "company_score": 56.8,
+   "company_band": "Low",
+   "event_score": 54.2,
+   "event_band": "Low",
+   "expected_net_return_pct": -0.099,
+   "sample": 315,
+   "group": "source+category+subcategory",
+   "fallback_level": null,
+   "failed_rules": [
+    "investment matrix: company 57 (Low), event 54 (Low) -> Reject (required: High band (80+) on company or event, or Medium/Medium with additional checks; Medium starts at 60)",
+    "positive expected net return after costs: -0.099% from 315 past events (source+category+subcategory) (required: above 0% and at least 30 comparable events)"
+   ],
+   "what_would_change": [
+    "event score 54 -> 60 (+6); company score 57 -> 60 (+3) just to reach Medium/Medium, which is still only Wait (a High band is needed to pass)",
+    "similar past events would have to have made money after costs; history cannot change, so only a different comparison group (a pending fact) or new data could"
+   ],
+   "last_recheck": "never: the worker only processes newly arrived articles"
+  },
+  {
+   "event_id": "NEWS-141808077-JNJ",
+   "ticker": "JNJ",
+   "event": "Johnson & Johnson Unit Gets FDA Approval For Blood Cancer Treatments",
+   "company_score": 56.0,
+   "company_band": "Low",
+   "event_score": 59.2,
+   "event_band": "Low",
+   "expected_net_return_pct": -0.163,
+   "sample": 50,
+   "group": "source+category+subcategory",
+   "fallback_level": null,
+   "failed_rules": [
+    "investment matrix: company 56 (Low), event 59 (Low) -> Reject (required: High band (80+) on company or event, or Medium/Medium with additional checks; Medium starts at 60)",
+    "positive expected net return after costs: -0.163% from 50 past events (source+category+subcategory) (required: above 0% and at least 30 comparable events)"
+   ],
+   "what_would_change": [
+    "event score 59 -> 60 (+1); company score 56 -> 60 (+4) just to reach Medium/Medium, which is still only Wait (a High band is needed to pass)",
+    "similar past events would have to have made money after costs; history cannot change, so only a different comparison group (a pending fact) or new data could"
+   ],
+   "last_recheck": "never: the worker only processes newly arrived articles"
+  },
+  {
+   "event_id": "NEWS-142040500-META",
+   "ticker": "META",
+   "event": "Meta Expands Muse AI Agent to European Union",
+   "company_score": 70.1,
+   "company_band": "Medium",
+   "event_score": 54.2,
+   "event_band": "Low",
+   "expected_net_return_pct": -0.099,
+   "sample": 315,
+   "group": "source+category+subcategory",
+   "fallback_level": null,
+   "failed_rules": [
+    "investment matrix: company 70 (Medium), event 54 (Low) -> Reject (required: High band (80+) on company or event, or Medium/Medium with additional checks; Medium starts at 60)",
+    "positive expected net return after costs: -0.099% from 315 past events (source+category+subcategory) (required: above 0% and at least 30 comparable events)"
+   ],
+   "what_would_change": [
+    "event score 54 -> 60 (+6) just to reach Medium/Medium, which is still only Wait (a High band is needed to pass)",
+    "similar past events would have to have made money after costs; history cannot change, so only a different comparison group (a pending fact) or new data could"
+   ],
+   "last_recheck": "never: the worker only processes newly arrived articles"
+  },
+  {
+   "event_id": "NEWS-142041415-AVGO",
+   "ticker": "AVGO",
+   "event": "Broadcom Reports October-Quarter Financial Results and Raises AI Revenue Guidance",
+   "company_score": 56.3,
+   "company_band": "Low",
+   "event_score": 61.0,
+   "event_band": "Medium",
+   "expected_net_return_pct": -0.125,
+   "sample": 163,
+   "group": "source+category+subcategory",
+   "fallback_level": null,
+   "failed_rules": [
+    "investment matrix: company 56 (Low), event 61 (Medium) -> Reject (required: High band (80+) on company or event, or Medium/Medium with additional checks; Medium starts at 60)",
+    "positive expected net return after costs: -0.125% from 163 past events (source+category+subcategory) (required: above 0% and at least 30 comparable events)"
+   ],
+   "what_would_change": [
+    "company score 56 -> 60 (+4) just to reach Medium/Medium, which is still only Wait (a High band is needed to pass)",
+    "similar past events would have to have made money after costs; history cannot change, so only a different comparison group (a pending fact) or new data could"
+   ],
+   "last_recheck": "never: the worker only processes newly arrived articles"
+  },
+  {
+   "event_id": "NEWS-142041416-MA",
+   "ticker": "MA",
+   "event": "Mastercard Partners with Credit Card Association of the Philippines for Anti-Fraud Campaign",
+   "company_score": 59.5,
+   "company_band": "Low",
+   "event_score": 55.0,
+   "event_band": "Low",
+   "expected_net_return_pct": -0.028,
+   "sample": 852,
+   "group": "source+category+subcategory",
+   "fallback_level": null,
+   "failed_rules": [
+    "investment matrix: company 59 (Low), event 55 (Low) -> Reject (required: High band (80+) on company or event, or Medium/Medium with additional checks; Medium starts at 60)",
+    "positive expected net return after costs: -0.028% from 852 past events (source+category+subcategory) (required: above 0% and at least 30 comparable events)"
+   ],
+   "what_would_change": [
+    "event score 55 -> 60 (+5); company score 59 -> 60 (+1) just to reach Medium/Medium, which is still only Wait (a High band is needed to pass)",
+    "similar past events would have to have made money after costs; history cannot change, so only a different comparison group (a pending fact) or new data could"
+   ],
+   "last_recheck": "never: the worker only processes newly arrived articles"
+  },
+  {
+   "event_id": "NEWS-142149299-COST",
+   "ticker": "COST",
+   "event": "Costco Intends to Open 33 New Warehouses in Fiscal 2027",
+   "company_score": 54.0,
+   "company_band": "Low",
+   "event_score": 54.2,
+   "event_band": "Low",
+   "expected_net_return_pct": -0.099,
+   "sample": 315,
+   "group": "source+category+subcategory",
+   "fallback_level": null,
+   "failed_rules": [
+    "investment matrix: company 54 (Low), event 54 (Low) -> Reject (required: High band (80+) on company or event, or Medium/Medium with additional checks; Medium starts at 60)",
+    "positive expected net return after costs: -0.099% from 315 past events (source+category+subcategory) (required: above 0% and at least 30 comparable events)"
+   ],
+   "what_would_change": [
+    "event score 54 -> 60 (+6); company score 54 -> 60 (+6) just to reach Medium/Medium, which is still only Wait (a High band is needed to pass)",
+    "similar past events would have to have made money after costs; history cannot change, so only a different comparison group (a pending fact) or new data could"
+   ],
+   "last_recheck": "never: the worker only processes newly arrived articles"
+  },
+  {
+   "event_id": "NEWS-142190847-AMZN",
+   "ticker": "AMZN",
+   "event": "Amazon Launches 'Alexa for Shopping' AI Assistant on Amazon.in",
+   "company_score": 56.8,
+   "company_band": "Low",
+   "event_score": 52.9,
+   "event_band": "Low",
+   "expected_net_return_pct": -0.03,
+   "sample": 819,
+   "group": "source+category+subcategory",
+   "fallback_level": null,
+   "failed_rules": [
+    "investment matrix: company 57 (Low), event 53 (Low) -> Reject (required: High band (80+) on company or event, or Medium/Medium with additional checks; Medium starts at 60)",
+    "positive expected net return after costs: -0.03% from 819 past events (source+category+subcategory) (required: above 0% and at least 30 comparable events)"
+   ],
+   "what_would_change": [
+    "event score 53 -> 60 (+7); company score 57 -> 60 (+3) just to reach Medium/Medium, which is still only Wait (a High band is needed to pass)",
+    "similar past events would have to have made money after costs; history cannot change, so only a different comparison group (a pending fact) or new data could"
+   ],
+   "last_recheck": "never: the worker only processes newly arrived articles"
+  },
+  {
+   "event_id": "NEWS-142257845-AXP",
+   "ticker": "AXP",
+   "event": "American Express Launches Amex Offers Integration with ChatGPT",
+   "company_score": 57.3,
+   "company_band": "Low",
+   "event_score": 52.9,
+   "event_band": "Low",
+   "expected_net_return_pct": -0.03,
+   "sample": 819,
+   "group": "source+category+subcategory",
+   "fallback_level": null,
+   "failed_rules": [
+    "investment matrix: company 57 (Low), event 53 (Low) -> Reject (required: High band (80+) on company or event, or Medium/Medium with additional checks; Medium starts at 60)",
+    "positive expected net return after costs: -0.03% from 819 past events (source+category+subcategory) (required: above 0% and at least 30 comparable events)"
+   ],
+   "what_would_change": [
+    "event score 53 -> 60 (+7); company score 57 -> 60 (+3) just to reach Medium/Medium, which is still only Wait (a High band is needed to pass)",
+    "similar past events would have to have made money after costs; history cannot change, so only a different comparison group (a pending fact) or new data could"
+   ],
+   "last_recheck": "never: the worker only processes newly arrived articles"
+  },
+  {
+   "event_id": "NEWS-142356232-META",
+   "ticker": "META",
+   "event": "Meta Launches 'Edits Plus' Subscription for Video Editing App",
+   "company_score": 70.1,
+   "company_band": "Medium",
+   "event_score": 52.9,
+   "event_band": "Low",
+   "expected_net_return_pct": -0.03,
+   "sample": 819,
+   "group": "source+category+subcategory",
+   "fallback_level": null,
+   "failed_rules": [
+    "investment matrix: company 70 (Medium), event 53 (Low) -> Reject (required: High band (80+) on company or event, or Medium/Medium with additional checks; Medium starts at 60)",
+    "positive expected net return after costs: -0.03% from 819 past events (source+category+subcategory) (required: above 0% and at least 30 comparable events)"
+   ],
+   "what_would_change": [
+    "event score 53 -> 60 (+7) just to reach Medium/Medium, which is still only Wait (a High band is needed to pass)",
+    "similar past events would have to have made money after costs; history cannot change, so only a different comparison group (a pending fact) or new data could"
+   ],
+   "last_recheck": "never: the worker only processes newly arrived articles"
+  },
+  {
+   "event_id": "NEWS-142356241-AMZN",
+   "ticker": "AMZN",
+   "event": "OLEHENRIKSEN Skincare Launches on Amazon Beauty",
+   "company_score": 56.8,
+   "company_band": "Low",
+   "event_score": 54.2,
+   "event_band": "Low",
+   "expected_net_return_pct": -0.099,
+   "sample": 315,
+   "group": "source+category+subcategory",
+   "fallback_level": null,
+   "failed_rules": [
+    "investment matrix: company 57 (Low), event 54 (Low) -> Reject (required: High band (80+) on company or event, or Medium/Medium with additional checks; Medium starts at 60)",
+    "positive expected net return after costs: -0.099% from 315 past events (source+category+subcategory) (required: above 0% and at least 30 comparable events)"
+   ],
+   "what_would_change": [
+    "event score 54 -> 60 (+6); company score 57 -> 60 (+3) just to reach Medium/Medium, which is still only Wait (a High band is needed to pass)",
+    "similar past events would have to have made money after costs; history cannot change, so only a different comparison group (a pending fact) or new data could"
+   ],
+   "last_recheck": "never: the worker only processes newly arrived articles"
+  }
+ ],
+ "replay": [
+  {
+   "event_id": "NEWS-141682684-NVDA",
+   "ticker": "NVDA",
+   "v1": [
+    "REJECTED_LOW_SCORE",
+    "stage2"
+   ],
+   "trial": [
+    "REJECTED_LOW_SCORE",
+    "stage2",
+    "investment matrix: Reject (company Medium/event Low)"
+   ],
+   "promoted": false,
+   "reached_risk": false,
+   "reached_buy": false,
+   "counterfactual_if_return_were_+0.05pct": null
+  },
+  {
+   "event_id": "NEWS-141808066-MSFT",
+   "ticker": "MSFT",
+   "v1": [
+    "WATCHLIST",
+    "stage2"
+   ],
+   "trial": [
+    "WATCHLIST",
+    "stage2",
+    "shortlisted for research (company 58, event 47); NOT trade-ready: investment matrix: Reject (company Low/event Low)"
+   ],
+   "promoted": false,
+   "reached_risk": false,
+   "reached_buy": false,
+   "counterfactual_if_return_were_+0.05pct": null
+  },
+  {
+   "event_id": "NEWS-141808073-AMZN",
+   "ticker": "AMZN",
+   "v1": [
+    "REJECTED_LOW_SCORE",
+    "stage2"
+   ],
+   "trial": [
+    "REJECTED_LOW_SCORE",
+    "stage2",
+    "investment matrix: Reject (company Low/event Low)"
+   ],
+   "promoted": false,
+   "reached_risk": false,
+   "reached_buy": false,
+   "counterfactual_if_return_were_+0.05pct": null
+  },
+  {
+   "event_id": "NEWS-141808077-JNJ",
+   "ticker": "JNJ",
+   "v1": [
+    "WATCHLIST",
+    "stage2"
+   ],
+   "trial": [
+    "WATCHLIST",
+    "stage2",
+    "shortlisted for research (company 55, event 59); NOT trade-ready: investment matrix: Reject (company Low/event Low)"
+   ],
+   "promoted": false,
+   "reached_risk": false,
+   "reached_buy": false,
+   "counterfactual_if_return_were_+0.05pct": null
+  },
+  {
+   "event_id": "NEWS-142040500-META",
+   "ticker": "META",
+   "v1": [
+    "REJECTED_LOW_SCORE",
+    "stage2"
+   ],
+   "trial": [
+    "REJECTED_LOW_SCORE",
+    "stage2",
+    "investment matrix: Reject (company Medium/event Low)"
+   ],
+   "promoted": false,
+   "reached_risk": false,
+   "reached_buy": false,
+   "counterfactual_if_return_were_+0.05pct": null
+  },
+  {
+   "event_id": "NEWS-142041415-AVGO",
+   "ticker": "AVGO",
+   "v1": [
+    "WATCHLIST",
+    "stage2"
+   ],
+   "trial": [
+    "WATCHLIST",
+    "stage2",
+    "shortlisted for research (company 59, event 61); NOT trade-ready: expected net return -0.125% from 163 comparable events (CI -0.34% to 0.09%)"
+   ],
+   "promoted": true,
+   "reached_risk": false,
+   "reached_buy": false,
+   "counterfactual_if_return_were_+0.05pct": {
+    "status": "WAITING_CONFIRMATION",
+    "reason": "buy matrix: Wait (buy 66, risk Moderate)",
+    "risk_class": "Moderate",
+    "buy_score": 66.3,
+    "buy_parts": {
+     "news": 92.5,
+     "investment": 60.2,
+     "profit": 31.8,
+     "risk_adjusted": 74.1,
+     "entry": 100.0
+    }
+   }
+  },
+  {
+   "event_id": "NEWS-142041416-MA",
+   "ticker": "MA",
+   "v1": [
+    "WATCHLIST",
+    "stage2"
+   ],
+   "trial": [
+    "WATCHLIST",
+    "stage2",
+    "shortlisted for research (company 63, event 47); NOT trade-ready: investment matrix: Reject (company Medium/event Low)"
+   ],
+   "promoted": false,
+   "reached_risk": false,
+   "reached_buy": false,
+   "counterfactual_if_return_were_+0.05pct": null
+  },
+  {
+   "event_id": "NEWS-142149299-COST",
+   "ticker": "COST",
+   "v1": [
+    "REJECTED_LOW_SCORE",
+    "stage2"
+   ],
+   "trial": [
+    "REJECTED_LOW_SCORE",
+    "stage2",
+    "investment matrix: Reject (company Low/event Low)"
+   ],
+   "promoted": false,
+   "reached_risk": false,
+   "reached_buy": false,
+   "counterfactual_if_return_were_+0.05pct": null
+  },
+  {
+   "event_id": "NEWS-142190847-AMZN",
+   "ticker": "AMZN",
+   "v1": [
+    "REJECTED_LOW_SCORE",
+    "stage2"
+   ],
+   "trial": [
+    "REJECTED_LOW_SCORE",
+    "stage2",
+    "investment matrix: Reject (company Low/event Low)"
+   ],
+   "promoted": false,
+   "reached_risk": false,
+   "reached_buy": false,
+   "counterfactual_if_return_were_+0.05pct": null
+  },
+  {
+   "event_id": "NEWS-142257845-AXP",
+   "ticker": "AXP",
+   "v1": [
+    "REJECTED_LOW_SCORE",
+    "stage2"
+   ],
+   "trial": [
+    "REJECTED_LOW_SCORE",
+    "stage2",
+    "investment matrix: Reject (company Low/event Low)"
+   ],
+   "promoted": false,
+   "reached_risk": false,
+   "reached_buy": false,
+   "counterfactual_if_return_were_+0.05pct": null
+  },
+  {
+   "event_id": "NEWS-142356232-META",
+   "ticker": "META",
+   "v1": [
+    "REJECTED_LOW_SCORE",
+    "stage2"
+   ],
+   "trial": [
+    "REJECTED_LOW_SCORE",
+    "stage2",
+    "investment matrix: Reject (company Medium/event Low)"
+   ],
+   "promoted": false,
+   "reached_risk": false,
+   "reached_buy": false,
+   "counterfactual_if_return_were_+0.05pct": null
+  },
+  {
+   "event_id": "NEWS-142356241-AMZN",
+   "ticker": "AMZN",
+   "v1": [
+    "REJECTED_LOW_SCORE",
+    "stage2"
+   ],
+   "trial": [
+    "REJECTED_LOW_SCORE",
+    "stage2",
+    "investment matrix: Reject (company Low/event Low)"
+   ],
+   "promoted": false,
+   "reached_risk": false,
+   "reached_buy": false,
+   "counterfactual_if_return_were_+0.05pct": null
+  }
+ ],
+ "conversion": {
+  "v1": {
+   "events": 107,
+   "passed_news": 20,
+   "watchlisted": 12,
+   "reached_risk": 0,
+   "bought": 0
+  },
+  "trial_rule_on_the_12": {
+   "watchlisted": 12,
+   "promoted_to_risk_candidate": 1,
+   "reached_risk": 0,
+   "reached_buy": 0,
+   "skipped_no_positive_return": 12
+  }
+ },
+ "history_best": {
+  "groups_with_30plus": 15,
+  "best_mean_net_return_pct": 0.142,
+  "groups_with_positive_mean": 3
+ },
+ "buy_score_need": {
+  "buy_cut_standard": 75,
+  "profit_score_for_exp_net_+0.1pct": 33.5,
+  "profit_score_for_exp_net_+1.0pct": 65.0,
+  "profit_score_for_exp_net_+2.0pct": 100.0
+ },
+ "buy_feasibility": {
+  "promoted_type (news 70, company 56, event 61, risk 25, entry 50)": {
+   "exp_net 0.1%": 57.0,
+   "exp_net 0.5%": 60.5,
+   "exp_net 1.0%": 64.9,
+   "exp_net 2.0%": 73.6
+  },
+  "strong (news 90, company 90, event 85, risk 20, entry 50)": {
+   "exp_net 0.1%": 69.2,
+   "exp_net 0.5%": 72.8,
+   "exp_net 1.0%": 77.1,
+   "exp_net 2.0%": 85.9
+  }
+ },
+ "rule_trial": {
+  "min_company": 50.0,
+  "min_event": 60.0
+ },
+ "expiry_rule": "15:00 ET on the 2nd counted session day of the event (the last entry time), never after Fri 18 Dec (pilot last day)"
+}

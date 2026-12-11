@@ -277,6 +277,10 @@ def _poll(rid, w) -> int:
         readonly_account_sync()
     c = wk.manage_exits()                   # exits and fills first: a slow news batch can never delay a sell
     n = wk.poll_news()
+    try:
+        store.state_set("last_watch_recheck", {"ts": store.now(), **wk.recheck_watchlist()})     # runs every poll, with or without new articles
+    except Exception as e:
+        store.log_error("watch_recheck", type(e).__name__)
     t_p = round(time.time() - t0, 1)
     c += wk.manage_exits()
     why = wk.check_kill_switch()

@@ -10,7 +10,7 @@ from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, HTTPException, Request
 
-from . import access, execution, mktcal, safety, store, views
+from . import access, execution, mktcal, safety, store, views, watch
 from .views import ET, J, STAGE_NAMES, et_date, rows
 
 IST = ZoneInfo("Asia/Kolkata")
@@ -141,6 +141,13 @@ def decisive_reason(e, j):
     if kind == "qualified":
         return "It passed the news, investment and risk checks"
     return str(j.get("reason") or kind)[:160]
+
+
+def _watch_reason(e, fallback):
+    if e["status"] != "WATCHLIST":
+        return fallback
+    we = (store.state_get("watchlist") or {}).get(e["event_id"])
+    return watch.waiting_text(we) if we else fallback
 
 
 ASSIGN, STRAT = "Assignment requirement (as stated in your brief)", "Strategy choice (ours, unvalidated)"
@@ -345,7 +352,7 @@ def feed(request: Request, scope: str = "session", date: str = None, group: str 
             continue
         j = json.loads(jr.get(e["event_id"]) or "{}")
         items.append({"event_id": e["event_id"], "time": both(e["received_at"]), "symbol": e["symbol"], "headline": e["headline"], "decision": {"Bought": "Bought", "Sold": "Bought and sold", "Watching": "Watching", "Skipped": "Skipped", "Order failed": "Order failed", "Test": "Controlled test"}[g],
-                      "group": g, "reason": decisive_reason(e, j), "broker": txt, "source": e["source"], "url": None,
+                      "group": g, "reason": _watch_reason(e, decisive_reason(e, j)), "broker": txt, "source": e["source"], "url": None,
                       "score": (j.get("stage1") or {}).get("news_score"), "category": (j.get("stage1") or {}).get("subcategory") or (j.get("stage1") or {}).get("category"),
                       "stage": str(e.get("stage") or ""), "status": e.get("status"), "rule": deciding_rule(e, j)[1], "origin": deciding_rule(e, j)[2]})
     return J({"scope_label": label, "counts": counts, "items": items[:limit], "truncated": len(items) > limit,
@@ -388,7 +395,8 @@ def trade(event_id: str):
               {"q": "Is there enough credible evidence to send it to investment analysis?", "a": ("Yes. " + str(q4.get("decisive_evidence"))) if q4.get("enough") else ("No. " + str(q4.get("missing_fact")))}]
     _ev = rows("SELECT * FROM news_events WHERE event_id=?", (event_id,))[0]
     _st, _rule, _origin = deciding_rule(_ev, j)
-    return J({**base, "deciding_rule": {"stage": _st, "rule": _rule, "origin": _origin}, "four_questions": fq, "eligibility_fields": fields, "reason": decisive_reason(rows("SELECT * FROM news_events WHERE event_id=?", (event_id,))[0], j), "lifecycle": steps, "orders": orders,
+    _we = (store.state_get("watchlist") or {}).get(event_id)
+    return J({**base, "watch": ({**{k: _we[k] for k in ("state", "opened", "expiry", "last_check", "next_check", "original", "blockers", "checks", "resolution")}, "sentence": watch.waiting_text(_we), "trial_rule": watch.PROMOTION} if _we else None), "deciding_rule": {"stage": _st, "rule": _rule, "origin": _origin}, "four_questions": fq, "eligibility_fields": fields, "reason": decisive_reason(rows("SELECT * FROM news_events WHERE event_id=?", (event_id,))[0], j), "lifecycle": steps, "orders": orders,
               "positions": [{"kind": LABEL.get(p["kind"], p["kind"]), "status": p["status"], "qty": p["qty"], "entry_price": p["entry_price"], "exit_price": p["exit_price"], "pnl": p["pnl"],
                              "sell_by": both(p["deadline"]), "exit_reason": p["exit_reason"]} for p in ps],
               "news": {"url": ev.get("url"), "published": both(ev.get("published_at")), "source": ev.get("source")},
@@ -597,5 +605,8 @@ def eligibility_view(request: Request):
     es = store.state_get("eligible_stocks")
     rp = store.state_get("eligibility_replay")
     ss = store.state_get("stage2_sensitivity")
-    return J({"eligible_stocks": es, "replay": rp, "stage2": ss,
+    wd = store.state_get("watchlist_diagnosis")
+    wl = store.state_get("watchlist") or {}
+    return J({"watchlist_diagnosis": wd, "watch_states": {k: {"state": v["state"], "last_check": v["last_check"], "expiry": v["expiry"], "sentence": watch.waiting_text(v)} for k, v in wl.items()},
+              "last_recheck": store.state_get("last_watch_recheck"), "eligible_stocks": es, "replay": rp, "stage2": ss,
               "note": "Replay and sensitivity results are separate from the live decisions, which are preserved unchanged. Every alternative cut-off shown is UNVALIDATED."})

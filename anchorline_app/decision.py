@@ -206,7 +206,7 @@ def _rev():
 
 
 # ---------------------------------------------------------------- full journey
-def run_pipeline(a: dict, market: dict, portfolio: safety.Portfolio, cfg: dict, recent_negative_news: int = 0, contradictory: bool = False, legacy: bool = False, trial: dict = None) -> dict:
+def run_pipeline(a: dict, market: dict, portfolio: safety.Portfolio, cfg: dict, recent_negative_news: int = 0, contradictory: bool = False, legacy: bool = False, trial: dict = None, promotion: dict = None, score_cap: dict = None) -> dict:
     """market: {price(last/ask), bid, ask, spread_pct, data_age_s, prev_close, halted}. Returns the decision journey."""
     apply_config(cfg)
     ecfg = engine_config(cfg)
@@ -253,6 +253,12 @@ def run_pipeline(a: dict, market: dict, portfolio: safety.Portfolio, cfg: dict, 
                          "hist_n": cs["n"], "disp": (market["price"] / market["prev_close"] - 1) if market.get("prev_close") else np.nan,
                          "entry_open": market["price"], "price": market["price"] if market.get("price") else rc["price"]}])
     row = D.score(row, ecfg)
+    if score_cap and score_cap.get("event_score") is not None:     # a recheck can never raise the event score above the one that formed the original story (a price move alone does not validate it)
+        capped = min(float(row.iloc[0].event_score), float(score_cap["event_score"]))
+        row["event_score"] = capped
+        row["invest_score"] = 0.5 * row.company_score.fillna(0) + 0.5 * row.event_score
+        row["event_band"] = row.event_score.apply(lambda x: E.band(x, ecfg.event_bands))
+        row["stage2_decision"] = [E.stage2_matrix(a_, b_) for a_, b_ in zip(row.company_band, row.event_band)]
     row = D.gates(row, ecfg)
     r = row.iloc[0]
     j["stage2"] = {"company_score": float(cq["company_score"]), "company_parts": {k: (None if not np.isfinite(v) else round(float(v), 1)) for k, v in cq.items() if k.startswith("cq_")},
@@ -273,9 +279,15 @@ def run_pipeline(a: dict, market: dict, portfolio: safety.Portfolio, cfg: dict, 
     # priced-in analysis
     j["stage2"]["priced_in"] = {"prev_close": market.get("prev_close"), "first_executable_price": market["price"],
                                 "initial_gap": (market["price"] / market["prev_close"] - 1) if market.get("prev_close") else None}
-    if r.stage2_decision == "Wait":
+    promoted = None
+    if promotion and r.stage2_decision in ("Wait", "Reject") and s1["identity"]["status"] == "CONFIRMED" and not bool(cq["distressed"]) \
+            and float(cq["company_score"]) >= promotion["min_company"] and float(r.event_score) >= promotion["min_event"]:
+        promoted = {"rule": f"TRIAL: verified company-specific event with company score >= {promotion['min_company']:.0f} and event score >= {promotion['min_event']:.0f} may advance to Risk when the only blocker is the matrix",
+                    "matrix_before": r.stage2_decision, "company_band": r.company_band, "event_band": r.event_band, "still_required": ["expected net return after costs > 0", f"at least {ecfg.min_hist_n} comparable past events", "Risk and execution checks"]}
+        j["stage2"]["promotion"] = promoted
+    if r.stage2_decision == "Wait" and not promoted:
         return _finish(j, "WAITING_CONFIRMATION", f"investment matrix: Wait (company {r.company_band}/event {r.event_band})", stage="stage2")
-    if r.stage2_decision not in ("Priority candidate", "Standard candidate", "Candidate with additional checks"):
+    if not promoted and r.stage2_decision not in ("Priority candidate", "Standard candidate", "Candidate with additional checks"):
         return _watch_or(j, cfg, s1, cq, r, "REJECTED_LOW_SCORE", f"investment matrix: {r.stage2_decision} (company {r.company_band}/event {r.event_band})")
     if not (cs["exp_net"] > 0):
         return _watch_or(j, cfg, s1, cq, r, "REJECTED_NEGATIVE_EXPECTANCY", f"expected net return {cs['exp_net']*100:.3f}% from {cs['n']} comparable events (CI {cs['ci_low']*100:.2f}% to {cs['ci_high']*100:.2f}%)")

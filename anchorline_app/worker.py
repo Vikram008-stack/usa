@@ -13,7 +13,7 @@ import pandas as pd
 
 from anchorline.common import alpaca_headers, get_json
 
-from . import brain, decision, execution, safety, store
+from . import brain, decision, execution, safety, store, watch
 from .broker import client_order_id
 
 NEWS_URL = "https://data.alpaca.markets/v1beta1/news"
@@ -153,9 +153,85 @@ class Worker:
         if defer:   # trading decisions are gated apart from ingestion: the event is stored and classified, but no simulated entry outside the session
             j["execution"] = {"mode": execution.get_mode(), "allowed": False, "reasons": ["regular session closed: simulated entry not placed (event still recorded)"]}
         self._store(a, j)
+        try:
+            watch.register(store, j, a, store.now())          # WATCHLIST events get an explicit unresolved condition, next check and expiry
+        except Exception as e:
+            store.log_error("watch_register", type(e).__name__)
         if j["status"] == "QUALIFIED" and not defer:
             self.act(j, market, port, cfg)
         return True
+
+    # ---- watchlist: WATCH -> RECHECK -> RISK -> BUY or SKIP. Runs on every market-hours poll, including polls with zero new articles.
+    def recheck_watchlist(self) -> dict:
+        wl = watch.load(store)
+        out = {"open": 0, "checked": 0, "promoted": 0, "reached_risk": 0, "bought": 0, "skipped": 0, "expired": 0}
+        if not wl:
+            return out
+        now = self.clock()
+        now_iso = now.isoformat()
+        cfg = brain.active()
+        dirty = False
+        for eid, e in wl.items():
+            if e["state"] not in watch.OPEN_STATES:
+                continue
+            out["open"] += 1
+            if now >= datetime.fromisoformat(e["expiry"]):
+                watch.conclude(e, "EXPIRED", f"Expired at {e['expiry']}: the condition did not clear while an entry was still possible.", now_iso)
+                out["expired"] += 1
+                dirty = True
+                continue
+            try:
+                market = self.quote_fn(e["symbol"])
+            except Exception as ex_:
+                store.log_error("quote", type(ex_).__name__)
+                market = None
+            e["last_check"], e["state"] = now_iso, "RECHECK"
+            dirty = True
+            if market is None:
+                self._note_check(e, now_iso, "no live quote; nothing changed", None)
+                continue
+            a = {**e["article"], "decision_time": now_iso}
+            j = decision.run_pipeline(a, market, self.portfolio(), cfg, promotion=watch.PROMOTION, score_cap={"event_score": e["original"]["event_score"]})
+            j["event_id"] = eid
+            fp = watch.fingerprint(j)
+            out["checked"] += 1
+            s2 = j.get("stage2") or {}
+            cs = s2.get("comparable") or {}
+            promoted = bool(s2.get("promotion"))
+            out["promoted"] += promoted
+            reached_risk = bool(j.get("stage3"))
+            out["reached_risk"] += reached_risk
+            pend = watch.pending_fact(j)
+            if j["status"] == "QUALIFIED":
+                if self.trading_open is not None and not self.trading_open():
+                    e["waiting_for"] = [{"text": "the regular session to open (it passed Risk and Buy; no entry outside the session)", "blockers": []}]
+                else:
+                    j["original_decision"] = {"status": e["original"]["status"], "reason": e["original"]["reason"], "kept": "the original decision row is unchanged"}
+                    j["recheck_of"] = eid
+                    self.act(j, market, self.portfolio(), cfg)
+                    watch.conclude(e, "BUY", f"Promoted at {now_iso}: passed the matrix trial rule, expected net return, Risk and Buy; entry recorded.", now_iso)
+                    out["bought"] += 1
+            elif cs.get("exp_net") is not None and cs["exp_net"] <= 0 and not pend:
+                watch.conclude(e, "SKIP", f"Skip: no positive historical return after costs ({watch._pct(cs['exp_net'])}% from {cs['n']} similar past events, group {cs.get('group')}). Nothing pending could change the comparison group.", now_iso)
+                out["skipped"] += 1
+            else:
+                blockers = watch.blockers(j) or [{"rule": j.get("final_stage"), "actual": j.get("reason"), "required": "", "change": ""}]
+                e["blockers"] = blockers
+                e["waiting_for"] = [{"text": pend or ("; ".join(f"{b['rule']}: {b['actual']}" for b in blockers)[:240] if not promoted else f"{j.get('reason')}"), "blockers": blockers}]
+            self._note_check(e, now_iso, j.get("reason"), fp)
+        if dirty:
+            watch.save(store, wl)
+        return out
+
+    @staticmethod
+    def _note_check(e, now_iso, outcome, fp):
+        ck = e.setdefault("checks", [])
+        if ck and ck[-1].get("fingerprint") == fp and ck[-1].get("outcome") == outcome:
+            ck[-1]["repeats"] = ck[-1].get("repeats", 1) + 1       # identical inputs: counted once, nothing improved, no new order
+            ck[-1]["last"] = now_iso
+        else:
+            ck.append({"ts": now_iso, "last": now_iso, "fingerprint": fp, "outcome": outcome, "repeats": 1})
+        del ck[:-30]
 
     def _store(self, a, j):
         s1 = j.get("stage1", {})
@@ -341,6 +417,10 @@ class Worker:
             return {"idle": True, "reason": "lease held by another worker", "lease_error": self.lease.last_error}
         n = self.poll_news()
         c = self.manage_exits()
+        try:
+            self.recheck_watchlist()
+        except Exception as e:
+            store.log_error("watch_recheck", type(e).__name__)
         why = self.check_kill_switch()
         rec = None
         if self.broker is not None and execution.get_mode() in ("C", "D", "P"):
