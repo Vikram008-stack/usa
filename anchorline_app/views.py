@@ -194,15 +194,17 @@ def poll_status(now=None):
            "note": "Not verified: no unattended scheduled poll at a market open has been recorded yet."}, "readiness": None, "source": "public.cloud_polls"}
     nxt = mktcal.next_poll_slot(now)
     out["next_poll_due"] = nxt.isoformat() if nxt else None
-    if not os.getenv("DATABASE_URL"):
+    url = os.getenv("DATABASE_URL") or os.getenv("ANCHORLINE_PG_URL")   # the worker uses DATABASE_URL, the read-only dashboard ANCHORLINE_PG_URL
+    if not url:
         return out
     try:
+        import psycopg
         from . import pg
-        with pg.connect() as c:
-            c.row_factory = __import__("psycopg").rows.dict_row
+        with psycopg.connect(pg.normalize(url), connect_timeout=10, row_factory=psycopg.rows.dict_row) as c:
             rws = c.execute("SELECT id,scheduled_for,started_at,finished_at,mode,trigger,gate,ok,new_events,detail FROM public.cloud_polls ORDER BY id DESC LIMIT 60").fetchall()
             rd = c.execute("SELECT value FROM engine_state WHERE key='last_readiness'").fetchone()
-    except Exception:
+    except Exception as e:
+        out["error"] = type(e).__name__ + (": " + str(e)[:120] if isinstance(e, ImportError) else "")   # shown on System Health so a failing poll log is never silent
         return out
     iso = lambda d: d.isoformat() if d else None
     good = [r for r in rws if r["mode"] == "poll" and r["ok"] and str(r["gate"]).startswith("ran")]

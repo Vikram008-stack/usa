@@ -1,3 +1,17 @@
+# PRIMARY TRIGGER (since 2026-12-11): Supabase pg_cron -> Vercel poll function  (GitHub Actions = manual recovery only)
+
+GitHub's scheduler proved unreliable for this repository (one scheduled run arrived ~13 hours late, none on the first market morning), so the recurring trigger moved
+inside the Supabase Free project:
+
+- `supabase/poll_schedule.sql`: pg_cron job `anchorline-poll` (every 10 min, 12:00-21:59 UTC, Mon-Fri), `anchorline-ready` (08:45 ET readiness), weekly log cleanup. pg_net makes the authenticated HTTPS call; the bearer secret is in Supabase Vault.
+- `api/poll.py` on the free Vercel project `anchorline-poll` (build: `python scripts/build_poll_bundle.py %TEMP%\anchorline-poll`, then `vercel deploy --prod`). It checks the bearer secret in constant time and runs ONE pass of `python -m anchorline_app.cloudrun --mode poll|ready` in a subprocess with a fresh /tmp SQLite. Env on that project: DATABASE_URL, ALPACA keys (paper, never used for orders in Mode B), GEMINI_API_KEY, POLL_SECRET.
+- `anchorline_app/mktcal.py`: NYSE calendar. Windows: readiness 08:30-09:30 ET, ingest 09:00-16:30 ET (early close days: close+30 min), trading 09:30-close. Health, news ingestion and position monitoring use the ingest window; simulated entries only the trading window (events outside it are stored with execution.allowed=false and the reason).
+- `public.cloud_polls` records every call (scheduled slot, start, end, gate decision, result). The dashboard reads it: "Last successful cloud poll", "Next poll due", "Overdue" (a slot is missed by more than 180 s), late polls today, readiness, and "market-open startup verified" (only after a pg_cron poll within 15 minutes of the 09:30 ET open).
+- A single poll processes articles for at most 140 s (`ANCHORLINE_BUDGET_S`); the rest are taken by the next poll (the checkpoint only advances over processed articles).
+- Free-tier fit: ~46 polls/day x ~22 days ~ 1,000 invocations/month (Vercel Hobby allows far more), typical poll 2-5 s, a catch-up poll up to ~140 s; Supabase egress well under the 5 GB/month limit because only deltas are read/written.
+- GitHub Actions workflow `anchorline-worker` stays as a manual "Run workflow" recovery path. It shares the same lease, so it can never run at the same time as a scheduled poll.
+
+---
 # ANCHORLINE free scheduled worker (GitHub Actions, no card, no spending)
 
 Workflow: `.github/workflows/anchorline-worker.yml`, runner: `python -m anchorline_app.cloudrun`.
