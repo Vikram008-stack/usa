@@ -206,6 +206,24 @@ def broker_checks(broker, wk):
     return ok
 
 
+def readonly_account_sync():
+    """Shadow mode: READ the Alpaca paper account (account + positions only, never an order) so the dashboard shows real broker cash/equity and a sync time.
+    A failure leaves the previous record untouched and shows as stale; it never becomes zero."""
+    from . import safety, store
+    from .broker import AlpacaPaperBroker
+    try:
+        b = AlpacaPaperBroker()
+        a = b.verify_account()
+        n = len(b.positions())
+        store.state_set("account_reconcile", {"ts": store.now(), "broker_equity": a["equity"], "broker_cash": a["cash"], "ledger_equity": None, "assigned_start": safety.SAFETY_LOCKED["starting_capital"],
+                                              "difference": None, "flag": False, "account_suffix": a["account_suffix"], "paper_endpoint": a["paper_endpoint"], "status": a["status"],
+                                              "broker_positions": n, "read_only": True})
+        return True
+    except Exception as e:
+        print(f"read-only account sync failed: {type(e).__name__}", flush=True)
+        return False
+
+
 def _poll(rid, w) -> int:
     from . import store
     t0, run_start = time.time(), store.now()
@@ -255,6 +273,8 @@ def _poll(rid, w) -> int:
                        broker=broker, after_broker=push_orders)
     if broker is not None:
         broker_checks(broker, wk)
+    else:
+        readonly_account_sync()
     c = wk.manage_exits()                   # exits and fills first: a slow news batch can never delay a sell
     n = wk.poll_news()
     t_p = round(time.time() - t0, 1)
