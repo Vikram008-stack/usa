@@ -64,7 +64,7 @@ class handler(BaseHTTPRequestHandler):
             body = json.loads(self.rfile.read(n) or b"{}")
         except Exception:
             body = {}
-        mode = body.get("mode") if body.get("mode") in ("poll", "ready") else "poll"
+        mode = body.get("mode") if body.get("mode") in ("poll", "ready", "checks", "report", "inbox") else "poll"
         env = dict(os.environ, PYTHONPATH=os.pathsep.join([HERE] + sys.path), WORKER_ID="supabase-cron", RUNNER_KIND="supabase-cron",
                    POLL_TRIGGER=str(self.headers.get("x-trigger") or "manual")[:20], POLL_ID=str(int(time.time())), ANCHORLINE_BUDGET_S="140", ALPACA_DATA_FEED=os.environ.get("ALPACA_DATA_FEED", "iex"),
                    ANCHORLINE_DB=os.path.join(tempfile.gettempdir(), f"anchorline-{time.time_ns()}.db"), PYTHONUNBUFFERED="1")

@@ -80,10 +80,11 @@ def _alive_limit(hb) -> float:
     return max(120.0, 3 * iv)
 
 
-from . import access, views  # noqa: E402
+from . import access, views, views2  # noqa: E402
 
 app.middleware("http")(access.middleware)
 app.include_router(views.router)
+app.include_router(views2.router)
 
 
 @app.get("/api/v2/me")

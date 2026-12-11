@@ -183,7 +183,19 @@ class Worker:
         mode = execution.get_mode()
         notional = qty * px
         allowed, kind, reasons = execution.may_submit(j, s4["safety_violations"], j["config_version"], notional)
-        j["execution"] = {"mode": mode, "allowed": allowed, "reasons": reasons}
+        ov = store.state_get("overrides") or {}          # authorised committee instructions (tightening only): applied to decisions made AFTER they took effect
+        if ov.get("paused"):
+            allowed, reasons = False, reasons + ["new buys are paused by a committee instruction"]
+        if ov.get("min_news_score") and (j.get("stage1") or {}).get("news_score", 0) < ov["min_news_score"]:
+            allowed, reasons = False, reasons + [f"news score below the committee minimum {ov['min_news_score']}"]
+        if ov.get("max_position_pct") and allowed:
+            cap_qty = int((ov["max_position_pct"] / 100.0) * port.equity // px)
+            if cap_qty < qty:
+                qty = max(cap_qty, 0)
+                j["execution"] = {"capped_by_instruction": ov["max_position_pct"]}
+                if qty <= 0:
+                    allowed, reasons = False, reasons + ["position cap leaves room for no shares"]
+        j["execution"] = {**j.get("execution", {}), "mode": mode, "allowed": allowed, "reasons": reasons, "overrides_in_force": ov or None}
         now = self.clock()
         if allowed and self.broker is not None:
             coid = client_order_id(kind, j["event_id"], j["symbol"], "buy")
@@ -201,7 +213,7 @@ class Worker:
             self._broker_event()
             self.sync_orders()
         elif mode == "B":
-            deadline = self.deadline_fn(now, safety.SAFETY_LOCKED["max_hold_trading_days"])
+            deadline = self.deadline_fn(now, min(safety.SAFETY_LOCKED["max_hold_trading_days"], int(ov.get("max_hold_days") or 3)))
             store.ex("INSERT OR IGNORE INTO positions(%s) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)" % self.POS_COLS,
                      (j["event_id"], j["symbol"], mode, "shadow", "open", qty, px, store.now(), s4["target_price"], s4["stop_price"], deadline, px, store.now(), f"shadow-{j['event_id']}"))
         store.ex("UPDATE news_events SET journey=? WHERE event_id=?", (json.dumps(j, default=str), j["event_id"]))

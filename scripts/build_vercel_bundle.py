@@ -11,7 +11,7 @@ if out.exists():
 (out / "api").mkdir(parents=True)
 (out / "anchorline").mkdir()
 (out / "anchorline_app").mkdir()
-for f in ("api.py", "store.py", "brain.py", "safety.py", "execution.py", "fin_matrix.py", "chat.py", "prices.py", "views.py", "access.py", "mktcal.py", "pg.py"):
+for f in ("api.py", "store.py", "brain.py", "safety.py", "execution.py", "fin_matrix.py", "chat.py", "prices.py", "views.py", "access.py", "mktcal.py", "pg.py", "views2.py", "connections.py"):
     shutil.copy(ROOT / "anchorline_app" / f, out / "anchorline_app" / f)
 (out / "anchorline_app" / "__init__.py").write_text("")
 shutil.copytree(ROOT / "anchorline_app" / "static", out / "anchorline_app" / "static")

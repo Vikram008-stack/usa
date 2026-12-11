@@ -132,9 +132,9 @@ def test_4_roles_and_direct_links(client, monkeypatch):
 def test_4b_old_links_redirect_and_mobile_nav():
     html = (Path(__file__).resolve().parent.parent / "anchorline_app" / "static" / "index.html").read_text(encoding="utf-8")
     red = dict(re.findall(r'(\w+):"([^"]+)"', re.search(r"const REDIR=\{(.*?)\};", html, re.S).group(1)))
-    for old in ("action", "command", "news", "investment", "risk", "buy", "positions", "backtest", "rubrics", "brain", "health", "audit"):
+    for old in ("action", "command", "overview", "investment", "risk", "buy", "positions", "backtest", "rubrics", "brain", "health", "audit"):
         assert old in red, old
-    assert red["action"] == "overview" and red["positions"] == "portfolio"
+    assert red["action"] == "today" and red["positions"] == "holdings" and red["overview"] == "today"
     nav = re.search(r"const NAV=\[(.*?)\];", html, re.S).group(1)
     assert nav.count("[\"") == 6
     assert "@media(max-width:700px)" in html

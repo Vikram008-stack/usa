@@ -87,7 +87,7 @@ def readiness() -> tuple[bool, dict]:
 def main(argv=None) -> int:
     import argparse
     ap = argparse.ArgumentParser()
-    ap.add_argument("--mode", choices=["poll", "ready"], default="poll")
+    ap.add_argument("--mode", choices=["poll", "ready", "checks", "report", "inbox"], default="poll")
     ap.add_argument("--scheduled-for", default=None, help="ISO time of the scheduled slot this call belongs to (for late-run flagging)")
     ap.add_argument("--force", action="store_true", help="manual recovery: skip the ingest-window gate")
     a = ap.parse_args(argv or [])
@@ -104,6 +104,54 @@ def main(argv=None) -> int:
     from . import mktcal
     rid = _log_start(a.mode, a.scheduled_for)
     w = mktcal.windows()
+    def _pg_state():
+        from . import pg as _pg
+        def get(k):
+            with _pg.connect() as cc:
+                r = cc.execute("SELECT value FROM engine_state WHERE key=%s", (k,)).fetchone()
+            return (json.loads(r[0]) if isinstance(r[0], str) else r[0]) if r else None
+
+        def put(k, v):
+            with _pg.connect() as cc:
+                cc.execute("INSERT INTO engine_state(key,value,updated_at) VALUES(%s,%s,%s) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value, updated_at=EXCLUDED.updated_at",
+                           (k, json.dumps(v), datetime.now(timezone.utc).isoformat()))
+                cc.commit()
+        return get, put
+
+    if a.mode == "report":
+        from . import mailops, pg
+        t = mktcal._et()
+        if not ((w["session_day"] and (8, 0) <= (t.hour, t.minute) < (9, 25)) or a.force):
+            _log_end(rid, "skipped_outside_preopen_window", True, None, {"et": w["et"]})
+            print(json.dumps({"skipped": True, "reason": "outside 08:00-09:25 New York on an exchange day"}), flush=True)
+            return 0
+        with pg.connect() as cc:
+            res = mailops.run_report(cc, t.date().isoformat())
+        _log_end(rid, "report", bool(res.get("generated") or res.get("already_sent")), None, res)
+        print(json.dumps(res), flush=True)
+        return 0
+    if a.mode == "inbox" or (a.mode == "poll" and (os.getenv("IMAP_USER") or os.getenv("SMTP_USER"))):
+        from . import mailops, pg
+        try:
+            g, pu = _pg_state()
+            with pg.connect() as cc:
+                mailops.ensure(cc)
+                cc.commit()
+                summ = mailops.check_inbox(cc, g, pu)
+            pu("inbox_check", {"ts": datetime.now(timezone.utc).isoformat(), **summ})
+        except Exception as e:
+            summ = {"error": type(e).__name__}
+        if a.mode == "inbox":
+            _log_end(rid, "inbox", "error" not in summ, None, summ)
+            print(json.dumps(summ), flush=True)
+            return 0
+    if a.mode == "checks":
+        from . import connections, pg
+        res = connections.run_checks(pg.connect, previous=connections.load(pg.connect))
+        connections.save(pg.connect, res)
+        _log_end(rid, "checks", True, None, {k: v.get("status") for k, v in res.items()})
+        print(json.dumps({"mode": "checks", "statuses": {k: v.get("status") for k, v in res.items()}}), flush=True)
+        return 0
     if a.mode == "ready" and not (w["readiness"] or a.force):
         _log_end(rid, "skipped_outside_readiness_window", True, None, {"et": w["et"], "session_day": w["session_day"]})
         print(json.dumps({"skipped": True, "reason": "outside the 08:30-09:30 New York readiness window", "et": w["et"]}), flush=True)
@@ -223,6 +271,19 @@ def _poll(rid, w) -> int:
         print(f"push to Supabase failed: {type(e).__name__}", flush=True)   # never print provider text (may contain the connection string)
         _log_end(rid, "push_failed", False, n, {"error": type(e).__name__})
         return 1
+    try:     # source reliability from newly closed pilot paper trades (audit trail in public.source_reliability_log)
+        from . import mailops, reliability
+        with pg.connect() as cc:
+            mailops.ensure(cc)
+            reliability.apply_closed(cc)
+            cc.commit()
+    except Exception as e:
+        print(f"reliability update skipped: {type(e).__name__}", flush=True)
+    try:     # record what this poll proved (read-only checks; a failure is itself a stored result)
+        from . import connections
+        connections.save(pg.connect, connections.run_checks(pg.connect, only={"alpaca_news", "alpaca_data", "alpaca_paper", "supabase_db"}, previous=connections.load(pg.connect)))
+    except Exception as e:
+        print(f"connection record not saved: {type(e).__name__}", flush=True)
     lp = store.state_get("last_poll") or {}
     _log_end(rid, "ran_trading" if w["trading"] else "ran_ingest_only", bool(lp.get("ok")), n, {"articles": lp.get("articles"), "closed": c, "trading_window": w["trading"], "deferred_articles": lp.get("deferred_articles"), "seconds": round(time.time() - t0, 1), "hydrated_at_s": t_h, "polled_at_s": t_p})
     print(json.dumps({"ok": True, "new_events": n, "closed": c, "poll_ok": lp.get("ok"), "articles": lp.get("articles"), "reports_made": made, "pushed": res,

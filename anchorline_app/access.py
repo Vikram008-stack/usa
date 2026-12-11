@@ -11,7 +11,7 @@ from fastapi.responses import JSONResponse
 
 ROLE_PREFIXES = {
     "karthik": ("/",),
-    "anand": ("/api/v2/me", "/api/v2/shell", "/api/v2/overview", "/api/v2/portfolio", "/api/v2/reports", "/api/daily-reports"),
+    "anand": ("/api/v2/me", "/api/v2/shell", "/api/v2/today", "/api/v2/overview", "/api/v2/portfolio", "/api/v2/reports", "/api/daily-reports"),
     "family": ("/api/v2/me", "/api/v2/shell", "/api/v2/my-portfolio"),
 }
 
