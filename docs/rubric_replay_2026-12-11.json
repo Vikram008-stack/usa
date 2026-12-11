@@ -1,0 +1,328 @@
+{
+ "label": "REPLAY (not live decisions)",
+ "session": "2026-12-11",
+ "events": 107,
+ "pre_open_or_overnight_events": 74,
+ "basis": "stored headline, URL (publisher), publication time and ticker; decision time = stored receipt time; research data as held then (daily bars end 4 Dec). Article summaries were not stored, so a separate development inside article text cannot be tested in replay.",
+ "variants": {
+  "v1_actual": {
+   "reached_stage2": 16,
+   "stopped_stage1": 91,
+   "waiting_band": 0,
+   "watchlist": 4,
+   "buys": 0,
+   "mean_news_score": 67.1
+  },
+  "revised_logic": {
+   "reached_stage2": 31,
+   "stopped_stage1": 76,
+   "waiting_band": 0,
+   "watchlist": 6,
+   "buys": 0,
+   "mean_news_score": 67.1
+  },
+  "revised+source_identity": {
+   "reached_stage2": 31,
+   "stopped_stage1": 76,
+   "waiting_band": 0,
+   "watchlist": 5,
+   "buys": 0,
+   "mean_news_score": 63.5
+  },
+  "revised+freshness_schedule": {
+   "reached_stage2": 31,
+   "stopped_stage1": 76,
+   "waiting_band": 0,
+   "watchlist": 4,
+   "buys": 0,
+   "mean_news_score": 62.1
+  },
+  "revised+configured_bands": {
+   "reached_stage2": 31,
+   "stopped_stage1": 76,
+   "waiting_band": 0,
+   "watchlist": 6,
+   "buys": 0,
+   "mean_news_score": 67.1
+  },
+  "revised+all_three_trials": {
+   "reached_stage2": 19,
+   "stopped_stage1": 88,
+   "waiting_band": 12,
+   "watchlist": 5,
+   "buys": 0,
+   "mean_news_score": 58.5
+  }
+ },
+ "changes": {
+  "revised_logic": {
+   "compared_with": "v1_actual",
+   "events_with_a_different_status_or_category": 79,
+   "newly_reaching_stage2": 15,
+   "stopped_that_v1_or_base_advanced": 0
+  },
+  "revised+source_identity": {
+   "compared_with": "revised_logic",
+   "events_with_a_different_status_or_category": 1,
+   "newly_reaching_stage2": 0,
+   "stopped_that_v1_or_base_advanced": 0
+  },
+  "revised+freshness_schedule": {
+   "compared_with": "revised_logic",
+   "events_with_a_different_status_or_category": 2,
+   "newly_reaching_stage2": 0,
+   "stopped_that_v1_or_base_advanced": 0
+  },
+  "revised+configured_bands": {
+   "compared_with": "revised_logic",
+   "events_with_a_different_status_or_category": 0,
+   "newly_reaching_stage2": 0,
+   "stopped_that_v1_or_base_advanced": 0
+  },
+  "revised+all_three_trials": {
+   "compared_with": "revised_logic",
+   "events_with_a_different_status_or_category": 12,
+   "newly_reaching_stage2": 0,
+   "stopped_that_v1_or_base_advanced": 12
+  }
+ },
+ "freshness_effect": {
+  "published pre-open or overnight": {
+   "events": 74,
+   "mean_score_change": -7.05,
+   "worst_change": -9.0
+  },
+  "published in regular hours": {
+   "events": 33,
+   "mean_score_change": -0.45,
+   "worst_change": -3.0
+  }
+ },
+ "publisher_tiers": {
+  "Unverified secondary source": 79,
+  "Official company release": 21,
+  "Established financial publication": 7
+ },
+ "top_publishers": [
+  [
+   "marketscreener.com",
+   38
+  ],
+  [
+   "moomoo.com",
+   9
+  ],
+  [
+   "prnewswire.com",
+   8
+  ],
+  [
+   "globenewswire.com",
+   6
+  ],
+  [
+   "morningstar.com",
+   4
+  ],
+  [
+   "avanza.se",
+   4
+  ],
+  [
+   "natlawreview.com",
+   3
+  ],
+  [
+   "varindia.com",
+   3
+  ]
+ ],
+ "examples": {
+  "CAT": [
+   {
+    "symbol": "CAT",
+    "headline": "JPMorgan Adjusts Caterpillar Price Target to $880 From $1,000",
+    "v1": [
+     "REJECTED_LOW_SCORE",
+     "non-event category (outside five primary categories)"
+    ],
+    "revised": [
+     "REJECTED_LOW_SCORE",
+     "Skipped. JPMorgan lowered its CAT target. We found insufficient evidence to trade on the target change alone."
+    ],
+    "all_trials": [
+     "REJECTED_LOW_SCORE",
+     "Skipped. JPMorgan lowered its CAT target. We found insufficient evidence to trade on the target change alone."
+    ],
+    "category_v1": "Other",
+    "category_revised": "Other event"
+   }
+  ],
+  "watchlist": [
+   {
+    "symbol": "MSFT",
+    "headline": "Emergent Software Achieves Microsoft Frontier Partner Specialization",
+    "v1": [
+     "WATCHLIST",
+     "shortlisted for research (company 58, event 47); NOT trade-ready: investment matrix: Reject (company Low/event Low)"
+    ],
+    "revised": [
+     "WATCHLIST",
+     "shortlisted for research (company 58, event 47); NOT trade-ready: investment matrix: Reject (company Low/event Low)"
+    ],
+    "all_trials": [
+     "WATCHLIST",
+     "shortlisted for research (company 58, event 47); NOT trade-ready: investment matrix: Reject (company Low/event Low)"
+    ],
+    "category_v1": "B",
+    "category_revised": "B"
+   },
+   {
+    "symbol": "COST",
+    "headline": "Costco Wholesale Corporation Reports Fiscal 2027 First Quarter Operating Results",
+    "v1": [
+     "REJECTED_LOW_SCORE",
+     "long-only engine: sentiment is neutral"
+    ],
+    "revised": [
+     "WATCHLIST",
+     "shortlisted for research (company 54, event 59); NOT trade-ready: investment matrix: Reject (company Low/event Low)"
+    ],
+    "all_trials": [
+     "WATCHLIST",
+     "shortlisted for research (company 54, event 59); NOT trade-ready: investment matrix: Reject (company Low/event Low)"
+    ],
+    "category_v1": "A",
+    "category_revised": "A"
+   },
+   {
+    "symbol": "JNJ",
+    "headline": "Johnson & Johnson Unit Gets FDA Approval For Blood Cancer Treatments",
+    "v1": [
+     "WATCHLIST",
+     "shortlisted for research (company 55, event 62); NOT trade-ready: investment matrix: Reject (company Low/event Medium)"
+    ],
+    "revised": [
+     "WATCHLIST",
+     "shortlisted for research (company 55, event 62); NOT trade-ready: investment matrix: Reject (company Low/event Medium)"
+    ],
+    "all_trials": [
+     "WATCHLIST",
+     "shortlisted for research (company 55, event 62); NOT trade-ready: investment matrix: Reject (company Low/event Medium)"
+    ],
+    "category_v1": "D",
+    "category_revised": "D"
+   }
+  ],
+  "changed": [
+   {
+    "symbol": "AMZN",
+    "headline": "Unifor Files Unfair Labour Practice Complaint Against Amazon in Toronto",
+    "v1": [
+     "REJECTED_LOW_SCORE",
+     "category unknown"
+    ],
+    "revised": [
+     "REJECTED_LOW_SCORE",
+     "Skipped. We could not determine what happened from the headline and summary."
+    ],
+    "all_trials": [
+     "REJECTED_LOW_SCORE",
+     "Skipped. We could not determine what happened from the headline and summary."
+    ],
+    "category_v1": "Unknown",
+    "category_revised": "Unclassified"
+   },
+   {
+    "symbol": "GS",
+    "headline": "The Goldman Sachs Group, Inc. Discloses Transparency Declarations Regarding Ontex Group NV",
+    "v1": [
+     "REJECTED_LOW_SCORE",
+     "category unknown"
+    ],
+    "revised": [
+     "REJECTED_LOW_SCORE",
+     "Skipped. This reports who holds the shares; it does not change the company's business."
+    ],
+    "all_trials": [
+     "REJECTED_LOW_SCORE",
+     "Skipped. This reports who holds the shares; it does not change the company's business."
+    ],
+    "category_v1": "Unknown",
+    "category_revised": "Other event"
+   },
+   {
+    "symbol": "COST",
+    "headline": "Costco Wholesale Corporation Scheduled to Release First-Quarter Earnings",
+    "v1": [
+     "REJECTED_LOW_SCORE",
+     "long-only engine: sentiment is neutral"
+    ],
+    "revised": [
+     "REJECTED_LOW_SCORE",
+     "Skipped. This is a scheduled notice (a date or an appearance); nothing about the company's circumstances changed."
+    ],
+    "all_trials": [
+     "REJECTED_LOW_SCORE",
+     "Skipped. This is a scheduled notice (a date or an appearance); nothing about the company's circumstances changed."
+    ],
+    "category_v1": "A",
+    "category_revised": "Other event"
+   },
+   {
+    "symbol": "CAT",
+    "headline": "Caterpillar Shares Decline Following Nscale Data Center Project Delay",
+    "v1": [
+     "REJECTED_LOW_SCORE",
+     "category unknown"
+    ],
+    "revised": [
+     "REJECTED_LOW_SCORE",
+     "Skipped. We could not determine what happened from the headline and summary."
+    ],
+    "all_trials": [
+     "REJECTED_LOW_SCORE",
+     "Skipped. We could not determine what happened from the headline and summary."
+    ],
+    "category_v1": "Unknown",
+    "category_revised": "Unclassified"
+   },
+   {
+    "symbol": "MA",
+    "headline": "BofA Adjusts Price Target on Mastercard to $800",
+    "v1": [
+     "REJECTED_LOW_SCORE",
+     "non-event category (outside five primary categories)"
+    ],
+    "revised": [
+     "REJECTED_LOW_SCORE",
+     "Skipped. BofA adjusted its MA target. We found insufficient evidence to trade on the target change alone."
+    ],
+    "all_trials": [
+     "REJECTED_LOW_SCORE",
+     "Skipped. BofA adjusted its MA target. We found insufficient evidence to trade on the target change alone."
+    ],
+    "category_v1": "Other",
+    "category_revised": "Other event"
+   },
+   {
+    "symbol": "MPC",
+    "headline": "BofA Securities Maintains Marathon Petroleum Hold Rating, Lowers Price Target",
+    "v1": [
+     "REJECTED_LOW_SCORE",
+     "non-event category (outside five primary categories)"
+    ],
+    "revised": [
+     "REJECTED_LOW_SCORE",
+     "Skipped. BofA Securities lowered its MPC target. We found insufficient evidence to trade on the target change alone."
+    ],
+    "all_trials": [
+     "REJECTED_LOW_SCORE",
+     "Skipped. BofA Securities lowered its MPC target. We found insufficient evidence to trade on the target change alone."
+    ],
+    "category_v1": "Other",
+    "category_revised": "Other event"
+   }
+  ]
+ }
+}

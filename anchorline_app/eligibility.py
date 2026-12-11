@@ -35,7 +35,7 @@ OTHER_KINDS = [  # (key, label, regex, base significance, sentiment or None, pla
     ("expansion", "Expansion or capital spending", re.compile(r"\b(opens?|opening|intends to open|builds?|break ground)\b.*\b(warehouses?|stores?|plants?|factor(y|ies)|facilit\w+|data cent\w+)\b|\btakes? delivery of\b", re.I), 30, None, "adds capacity or capital spending"),
     ("milestone", "Technical milestone", re.compile(r"\b(flight|field|pilot|clinical) test\b|\bdemonstrates?\b|\bcompletes? .* test\b", re.I), 25, None, "shows a technical capability"),
     ("recognition", "Recognition", re.compile(r"\brecognition\b|\bnamed (to|among)\b|\bawarded .* (best|top)\b|\branks?\b .*\b(best|top)\b", re.I), 5, None, "an award or ranking with no financial effect"),
-    ("schedule", "Scheduled notice", re.compile(r"\b(to present|to participate|participat\w+ in|to host|webcast|conference|investor day|schedules?|to report .*(results|earnings)|to announce .*(results|earnings)|earnings call)\b|\bdeclares? .*dividend\b", re.I), 0, None, "announces a date or an appearance"),
+    ("schedule", "Scheduled notice", re.compile(r"\b(scheduled to (release|report|announce|host|present)|to present|to participate|participat\w+ in|to host|webcast|conference|investor day|schedules?|to report .*(results|earnings)|to announce .*(results|earnings)|earnings call)\b|\bdeclares? .*dividend\b", re.I), 0, None, "announces a date or an appearance"),
 ]
 
 
@@ -123,8 +123,8 @@ def assess(a: dict, cat: str, sub: str, matched: bool, sent: str, identity_ok: b
             out["sentiment_override"] = "neutral"
         out["q1"] = what
     else:
-        kind = next((k for k in OTHER_KINDS if k[2].search(head)), None) if not matched else None
-        if matched:
+        kind = next((k for k in OTHER_KINDS if k[2].search(head)), None) if not matched else next((k for k in OTHER_KINDS if k[0] == "schedule" and k[2].search(head)), None)
+        if matched and not kind:
             out["label"] = cat
             out["q1"] = f"{sub}: {head}"
         elif kind:
@@ -170,3 +170,42 @@ def kind_desc(kind):
         if k[1] == kind:
             return k[5]
     return None
+
+
+# ---------------------------------------------------------------- source identity (publisher) and freshness: TRIAL inputs, off by default
+OFFICIAL_WIRES = ("prnewswire.com", "globenewswire.com", "businesswire.com", "newswire.ca", "accesswire.com", "newswire.com")
+AGENCIES = ("reuters.com", "apnews.com", "bloomberg.com", "dowjones.com", "afp.com")
+PUBLICATIONS = ("wsj.com", "ft.com", "cnbc.com", "marketwatch.com", "barrons.com", "morningstar.com", "barchart.com", "investors.com", "forbes.com", "fortune.com", "benzinga.com")
+TIERS = {"sec": ("SEC filing / official regulatory release", 100), "official": ("Official company release", 95), "agency": ("Established financial news agency", 85),
+         "publication": ("Established financial publication", 75), "secondary": ("Unverified secondary source", 40), "rumor": ("Unverified rumor", 0)}
+
+
+def publisher(url: str, company_tokens=None) -> dict:
+    """The actual publisher (from the article URL) and its credibility tier at the configured starting scores. Verified means the domain itself is on a list;
+    a company 'newsroom' domain is accepted only when it contains a token of the company's own name. The vendor gives no link to a primary source."""
+    import urllib.parse
+    host = (urllib.parse.urlparse(url or "").hostname or "").lower().removeprefix("www.")
+    tier = "secondary"
+    if host.endswith("sec.gov"):
+        tier = "sec"
+    elif any(host == w or host.endswith("." + w) for w in OFFICIAL_WIRES):
+        tier = "official"                        # issuer-distributed press release wire
+    elif host.split(".")[0] in ("news", "newsroom", "investor", "investors", "ir", "media") and any(t and t in host for t in (company_tokens or [])):
+        tier = "official"
+    elif any(host == w or host.endswith("." + w) for w in AGENCIES):
+        tier = "agency"
+    elif any(host == w or host.endswith("." + w) for w in PUBLICATIONS):
+        tier = "publication"
+    label, score = TIERS[tier]
+    return {"publisher": host or "unknown", "tier": label, "score": score, "verified": tier != "secondary", "primary_source_link": None,
+            "note": "primary-source link not supplied by the news vendor"}
+
+
+FRESHNESS_TRIAL = ((0.5, 100), (2, 80), (6, 60), (24, 40))      # hours -> score; older = 20 (explicit trial schedule, UNVALIDATED)
+
+
+def freshness_trial(age_hours: float) -> int:
+    for h, sc in FRESHNESS_TRIAL:
+        if age_hours <= h:
+            return sc
+    return 20

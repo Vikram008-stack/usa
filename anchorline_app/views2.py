@@ -143,6 +143,49 @@ def decisive_reason(e, j):
     return str(j.get("reason") or kind)[:160]
 
 
+ASSIGN, STRAT = "Assignment requirement (as stated in your brief)", "Strategy choice (ours, unvalidated)"
+
+
+def deciding_rule(e, j):
+    """(stage, rule, origin) for the single rule that decided the event. Origin is taken from the requirements you stated (10% single-stock cap, 3 trading days,
+    $100k, news-linked written reason, paper only, 20 trades); everything else is our design. The assignment PDF itself was not available to check."""
+    st = e["status"]
+    s1 = j.get("stage1") or {}
+    mr = " ".join(s1.get("mandatory_rejections") or [])
+    r = str(j.get("reason") or "")
+    if st in ("QUALIFIED",):
+        return "Buy", "Passed every stage; size limited by the 10% single-stock cap and cash after pending orders", ASSIGN
+    if j.get("final_stage") == "stage1" or st == "QUARANTINED_ENTITY":
+        if "rumor" in mr:
+            return "1 News", "Unsupported rumour is rejected", STRAT
+        if "ticker" in mr or "entity" in mr or st == "QUARANTINED_ENTITY":
+            return "1 News", "The ticker must be the company the news is about (wrong-company check)", STRAT
+        if "insufficient evidence" in mr:
+            return "1 News", "Analyst opinion alone is not evidence to trade (no separate company fact)", STRAT
+        if "scheduled notice" in mr or "reports who holds" in mr or "could not determine" in mr:
+            return "1 News", "Need a specific change in the company's circumstances to investigate", STRAT
+        if "long-only" in r:
+            return "1 News", "Long-only: clearly negative news is skipped", STRAT
+        if "score below" in r:
+            return "1 News", "News score must be at least 50 to advance (v1 gate)", STRAT
+        return "1 News", "News stage rule: " + (mr or r)[:90], STRAT
+    if st == "BLOCKED_MISSING_DATA":
+        return "2 Investment", "Needs research-set history for the company (Insufficient historical data)", STRAT
+    if st == "BLOCKED_INSUFFICIENT_EVIDENCE":
+        return "2 Investment", "Needs at least 30 similar past events (insufficient evidence, not a loss finding)", STRAT
+    if st in ("WATCHLIST", "REJECTED_NEGATIVE_EXPECTANCY", "WAITING_CONFIRMATION") and j.get("final_stage") == "stage2":
+        if "expected net return" in r:
+            return "2 Investment", "Similar past events must make money after costs (expected net return above 0)", STRAT
+        return "2 Investment", "Investment matrix: company strength x event strength must make it a candidate", STRAT
+    if j.get("final_stage") == "stage2":
+        return "2 Investment", "Investment matrix or expected-return rule", STRAT
+    if st == "REJECTED_RISK":
+        if "allocation limit" in r or "single-stock" in r:
+            return "3-4 Risk and size", "No more than 10% of the portfolio in one company", ASSIGN
+        return "3-4 Risk and size", "Risk class / safety limits", STRAT
+    return "", "", ""
+
+
 def broker_status(e, pos_by_event, order_failed):
     """(group, text) for the feed: group is one of Bought, Sold, Watching, Skipped, Order failed."""
     ps = pos_by_event.get(e["event_id"]) or []
@@ -304,7 +347,7 @@ def feed(request: Request, scope: str = "session", date: str = None, group: str 
         items.append({"event_id": e["event_id"], "time": both(e["received_at"]), "symbol": e["symbol"], "headline": e["headline"], "decision": {"Bought": "Bought", "Sold": "Bought and sold", "Watching": "Watching", "Skipped": "Skipped", "Order failed": "Order failed", "Test": "Controlled test"}[g],
                       "group": g, "reason": decisive_reason(e, j), "broker": txt, "source": e["source"], "url": None,
                       "score": (j.get("stage1") or {}).get("news_score"), "category": (j.get("stage1") or {}).get("subcategory") or (j.get("stage1") or {}).get("category"),
-                      "stage": str(e.get("stage") or ""), "status": e.get("status")})
+                      "stage": str(e.get("stage") or ""), "status": e.get("status"), "rule": deciding_rule(e, j)[1], "origin": deciding_rule(e, j)[2]})
     return J({"scope_label": label, "counts": counts, "items": items[:limit], "truncated": len(items) > limit,
               "funnel": views.stage_counts(scope, date)[0], "sources": "news record (headline, source, time) · decision log (decision, reason) · Alpaca paper (broker status)"})
 
@@ -343,7 +386,9 @@ def trade(event_id: str):
               {"q": "Which US stock is affected, and what is the evidence?", "a": f"{(j.get('symbol') or '')}: {(el.get('q2') or {}).get('evidence')}"},
               {"q": "What changed that could matter over the next three trading days?", "a": el.get("q3") or "Nothing specific was identified"},
               {"q": "Is there enough credible evidence to send it to investment analysis?", "a": ("Yes. " + str(q4.get("decisive_evidence"))) if q4.get("enough") else ("No. " + str(q4.get("missing_fact")))}]
-    return J({**base, "four_questions": fq, "eligibility_fields": fields, "reason": decisive_reason(rows("SELECT * FROM news_events WHERE event_id=?", (event_id,))[0], j), "lifecycle": steps, "orders": orders,
+    _ev = rows("SELECT * FROM news_events WHERE event_id=?", (event_id,))[0]
+    _st, _rule, _origin = deciding_rule(_ev, j)
+    return J({**base, "deciding_rule": {"stage": _st, "rule": _rule, "origin": _origin}, "four_questions": fq, "eligibility_fields": fields, "reason": decisive_reason(rows("SELECT * FROM news_events WHERE event_id=?", (event_id,))[0], j), "lifecycle": steps, "orders": orders,
               "positions": [{"kind": LABEL.get(p["kind"], p["kind"]), "status": p["status"], "qty": p["qty"], "entry_price": p["entry_price"], "exit_price": p["exit_price"], "pnl": p["pnl"],
                              "sell_by": both(p["deadline"]), "exit_reason": p["exit_reason"]} for p in ps],
               "news": {"url": ev.get("url"), "published": both(ev.get("published_at")), "source": ev.get("source")},
@@ -544,3 +589,13 @@ def spotlight(request: Request):
     with ThreadPoolExecutor(5) as ex:
         items = list(ex.map(one, pick))
     return J({"label": label, "items": items, "note": "Pictures are each article's own preview image where the publisher provides one; otherwise a ticker card. Ranking: shortlisted first, then highest news score, one per company."})
+
+
+# ---------------------------------------------------------------- eligible stocks + rubric replay (read stored records)
+@router.get("/eligibility")
+def eligibility_view(request: Request):
+    es = store.state_get("eligible_stocks")
+    rp = store.state_get("eligibility_replay")
+    ss = store.state_get("stage2_sensitivity")
+    return J({"eligible_stocks": es, "replay": rp, "stage2": ss,
+              "note": "Replay and sensitivity results are separate from the live decisions, which are preserved unchanged. Every alternative cut-off shown is UNVALIDATED."})

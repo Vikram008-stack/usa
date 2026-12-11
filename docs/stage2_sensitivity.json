@@ -1,0 +1,1353 @@
+{
+ "label": "Stage 2 blockers and single-parameter sensitivity (UNVALIDATED alternatives; version-1 decisions preserved)",
+ "session_2026_12_11": {
+  "label": "11 Dec session (ET)",
+  "events": 20,
+  "reach_risk_v1": 0,
+  "AD_comparison": {
+   "A baseline (company Medium floor 60, event 60)": {
+    "changed_company_band": 0,
+    "changed_event_band": 0,
+    "changed_matrix_decision": 0,
+    "clear_matrix": 0,
+    "clear_every_stage2_gate": 0,
+    "blocked_only_by_net_return": 0,
+    "blocked_by_missing_evidence": 0
+   },
+   "B company floor 55 only": {
+    "changed_company_band": 8,
+    "changed_event_band": 0,
+    "changed_matrix_decision": 1,
+    "clear_matrix": 0,
+    "clear_every_stage2_gate": 0,
+    "blocked_only_by_net_return": 0,
+    "blocked_by_missing_evidence": 0
+   },
+   "C event floor 55 only": {
+    "changed_company_band": 0,
+    "changed_event_band": 10,
+    "changed_matrix_decision": 1,
+    "clear_matrix": 0,
+    "clear_every_stage2_gate": 0,
+    "blocked_only_by_net_return": 0,
+    "blocked_by_missing_evidence": 0
+   },
+   "D both 55": {
+    "changed_company_band": 8,
+    "changed_event_band": 10,
+    "changed_matrix_decision": 5,
+    "clear_matrix": 0,
+    "clear_every_stage2_gate": 0,
+    "blocked_only_by_net_return": 0,
+    "blocked_by_missing_evidence": 0
+   }
+  },
+  "company_score_distribution": {
+   "max": 72.2,
+   "median": 56.3,
+   "min": 32.6
+  },
+  "event_score_distribution": {
+   "max": 61.0,
+   "median": 55.0,
+   "min": 52.9
+  },
+  "sensitivity": {
+   "company_cuts": [
+    {
+     "value": [
+      80,
+      60
+     ],
+     "reach_risk": 0
+    },
+    {
+     "value": [
+      70,
+      60
+     ],
+     "reach_risk": 0
+    },
+    {
+     "value": [
+      65,
+      50
+     ],
+     "reach_risk": 0
+    },
+    {
+     "value": [
+      60,
+      50
+     ],
+     "reach_risk": 0
+    },
+    {
+     "value": [
+      50,
+      40
+     ],
+     "reach_risk": 0
+    }
+   ],
+   "event_cuts": [
+    {
+     "value": [
+      80,
+      60
+     ],
+     "reach_risk": 0
+    },
+    {
+     "value": [
+      70,
+      60
+     ],
+     "reach_risk": 0
+    },
+    {
+     "value": [
+      65,
+      50
+     ],
+     "reach_risk": 0
+    },
+    {
+     "value": [
+      60,
+      50
+     ],
+     "reach_risk": 0
+    },
+    {
+     "value": [
+      50,
+      40
+     ],
+     "reach_risk": 0
+    }
+   ],
+   "min_exp_net": [
+    {
+     "value": "+0.0%",
+     "reach_risk": 0
+    },
+    {
+     "value": "-0.1%",
+     "reach_risk": 0
+    },
+    {
+     "value": "-0.2%",
+     "reach_risk": 0
+    },
+    {
+     "value": null,
+     "reach_risk": 0
+    }
+   ],
+   "all_three_relaxed_together": 17
+  },
+  "detail": [
+   {
+    "event_id": "NEWS-141682684-NVDA",
+    "symbol": "NVDA",
+    "headline": "Aleria Adopts NVIDIA OpenShell Reference Architecture for AI Agent Security",
+    "v1_status": "WATCHLIST",
+    "first_stop": "investment matrix (Medium company / Low event = Reject)",
+    "all_blocks": [
+     "event score below the Medium cut-off",
+     "matrix does not allow it",
+     "past events lose money after costs"
+    ],
+    "company_score": 72.16856060606061,
+    "event_score": 55.030034594298954,
+    "exp_net_pct": -0.028,
+    "n": 852,
+    "fallback": "source+category+subcategory"
+   },
+   {
+    "event_id": "NEWS-141808066-MSFT",
+    "symbol": "MSFT",
+    "headline": "Emergent Software Achieves Microsoft Frontier Partner Specialization",
+    "v1_status": "WATCHLIST",
+    "first_stop": "investment matrix (Low company / Low event = Reject)",
+    "all_blocks": [
+     "company score below the Medium cut-off",
+     "event score below the Medium cut-off",
+     "matrix does not allow it",
+     "past events lose money after costs"
+    ],
+    "company_score": 56.44886363636364,
+    "event_score": 58.2660815710748,
+    "exp_net_pct": -0.057,
+    "n": 78,
+    "fallback": "source+category+subcategory"
+   },
+   {
+    "event_id": "NEWS-141808072-LMT",
+    "symbol": "LMT",
+    "headline": "Lockheed Martin Announces Midcourse Kill Vehicle Demonstration",
+    "v1_status": "REJECTED_LOW_SCORE",
+    "first_stop": "investment matrix (Low company / Low event = Reject)",
+    "all_blocks": [
+     "company score below the Medium cut-off",
+     "event score below the Medium cut-off",
+     "matrix does not allow it",
+     "past events lose money after costs"
+    ],
+    "company_score": 47.44318181818182,
+    "event_score": 52.86345086786932,
+    "exp_net_pct": -0.03,
+    "n": 819,
+    "fallback": "source+category+subcategory"
+   },
+   {
+    "event_id": "NEWS-141808073-AMZN",
+    "symbol": "AMZN",
+    "headline": "Amazon Developing New Mobile AI Devices for 2027",
+    "v1_status": "WATCHLIST",
+    "first_stop": "investment matrix (Low company / Low event = Reject)",
+    "all_blocks": [
+     "company score below the Medium cut-off",
+     "event score below the Medium cut-off",
+     "matrix does not allow it",
+     "past events lose money after costs"
+    ],
+    "company_score": 56.83712121212122,
+    "event_score": 54.19890186106485,
+    "exp_net_pct": -0.099,
+    "n": 315,
+    "fallback": "source+category+subcategory"
+   },
+   {
+    "event_id": "NEWS-141808077-JNJ",
+    "symbol": "JNJ",
+    "headline": "Johnson & Johnson Unit Gets FDA Approval For Blood Cancer Treatments",
+    "v1_status": "WATCHLIST",
+    "first_stop": "investment matrix (Low company / Low event = Reject)",
+    "all_blocks": [
+     "company score below the Medium cut-off",
+     "event score below the Medium cut-off",
+     "matrix does not allow it",
+     "past events lose money after costs"
+    ],
+    "company_score": 56.01136363636363,
+    "event_score": 59.150568516206484,
+    "exp_net_pct": -0.163,
+    "n": 50,
+    "fallback": "source+category+subcategory"
+   },
+   {
+    "event_id": "NEWS-141893388-DIS",
+    "symbol": "DIS",
+    "headline": "Disney Appoints Jennifer Prince as Head of Commercial Partnerships",
+    "v1_status": "REJECTED_LOW_SCORE",
+    "first_stop": "investment matrix (Low company / Low event = Reject)",
+    "all_blocks": [
+     "company score below the Medium cut-off",
+     "event score below the Medium cut-off",
+     "matrix does not allow it",
+     "past events lose money after costs"
+    ],
+    "company_score": 34.61647727272727,
+    "event_score": 55.030034594298954,
+    "exp_net_pct": -0.028,
+    "n": 852,
+    "fallback": "source+category+subcategory"
+   },
+   {
+    "event_id": "NEWS-142040500-META",
+    "symbol": "META",
+    "headline": "Meta Expands Muse AI Agent to European Union",
+    "v1_status": "WATCHLIST",
+    "first_stop": "investment matrix (Medium company / Low event = Reject)",
+    "all_blocks": [
+     "event score below the Medium cut-off",
+     "matrix does not allow it",
+     "past events lose money after costs"
+    ],
+    "company_score": 70.11647727272727,
+    "event_score": 54.19890186106485,
+    "exp_net_pct": -0.099,
+    "n": 315,
+    "fallback": "source+category+subcategory"
+   },
+   {
+    "event_id": "NEWS-142041415-AVGO",
+    "symbol": "AVGO",
+    "headline": "Broadcom Reports October-Quarter Financial Results and Raises AI Revenue Guidance",
+    "v1_status": "WATCHLIST",
+    "first_stop": "investment matrix (Low company / Medium event = Reject)",
+    "all_blocks": [
+     "company score below the Medium cut-off",
+     "matrix does not allow it",
+     "past events lose money after costs"
+    ],
+    "company_score": 56.29734848484849,
+    "event_score": 61.03411693050163,
+    "exp_net_pct": -0.125,
+    "n": 163,
+    "fallback": "source+category+subcategory"
+   },
+   {
+    "event_id": "NEWS-142041416-MA",
+    "symbol": "MA",
+    "headline": "Mastercard Partners with Credit Card Association of the Philippines for Anti-Fraud Campaig",
+    "v1_status": "WATCHLIST",
+    "first_stop": "investment matrix (Low company / Low event = Reject)",
+    "all_blocks": [
+     "company score below the Medium cut-off",
+     "event score below the Medium cut-off",
+     "matrix does not allow it",
+     "past events lose money after costs"
+    ],
+    "company_score": 59.45454545454545,
+    "event_score": 55.030034594298954,
+    "exp_net_pct": -0.028,
+    "n": 852,
+    "fallback": "source+category+subcategory"
+   },
+   {
+    "event_id": "NEWS-142148876-TXN",
+    "symbol": "TXN",
+    "headline": "SEALSQ Highlights Growth Strategy Including Texas Instruments Agreements",
+    "v1_status": "REJECTED_LOW_SCORE",
+    "first_stop": "investment matrix (Low company / Low event = Reject)",
+    "all_blocks": [
+     "company score below the Medium cut-off",
+     "event score below the Medium cut-off",
+     "matrix does not allow it"
+    ],
+    "company_score": 40.99431818181819,
+    "event_score": 56.6570928883475,
+    "exp_net_pct": 0.11,
+    "n": 52,
+    "fallback": "source+category+subcategory"
+   },
+   {
+    "event_id": "NEWS-142149299-COST",
+    "symbol": "COST",
+    "headline": "Costco Intends to Open 33 New Warehouses in Fiscal 2027",
+    "v1_status": "WATCHLIST",
+    "first_stop": "investment matrix (Low company / Low event = Reject)",
+    "all_blocks": [
+     "company score below the Medium cut-off",
+     "event score below the Medium cut-off",
+     "matrix does not allow it",
+     "past events lose money after costs"
+    ],
+    "company_score": 54.01199494949495,
+    "event_score": 54.19890186106485,
+    "exp_net_pct": -0.099,
+    "n": 315,
+    "fallback": "source+category+subcategory"
+   },
+   {
+    "event_id": "NEWS-142190847-AMZN",
+    "symbol": "AMZN",
+    "headline": "Amazon Launches 'Alexa for Shopping' AI Assistant on Amazon.in",
+    "v1_status": "WATCHLIST",
+    "first_stop": "investment matrix (Low company / Low event = Reject)",
+    "all_blocks": [
+     "company score below the Medium cut-off",
+     "event score below the Medium cut-off",
+     "matrix does not allow it",
+     "past events lose money after costs"
+    ],
+    "company_score": 56.83712121212122,
+    "event_score": 52.86345086786932,
+    "exp_net_pct": -0.03,
+    "n": 819,
+    "fallback": "source+category+subcategory"
+   },
+   {
+    "event_id": "NEWS-142191412-T",
+    "symbol": "T",
+    "headline": "AT&T CEO John Stankey Signals Openness to Additional Satellite Partnerships",
+    "v1_status": "REJECTED_LOW_SCORE",
+    "first_stop": "investment matrix (Low company / Low event = Reject)",
+    "all_blocks": [
+     "company score below the Medium cut-off",
+     "event score below the Medium cut-off",
+     "matrix does not allow it",
+     "past events lose money after costs"
+    ],
+    "company_score": 32.6370320855615,
+    "event_score": 55.030034594298954,
+    "exp_net_pct": -0.028,
+    "n": 852,
+    "fallback": "source+category+subcategory"
+   },
+   {
+    "event_id": "NEWS-142191424-WMT",
+    "symbol": "WMT",
+    "headline": "Lowe's and Walmart Announce Partnership for Appliance Sales",
+    "v1_status": "REJECTED_LOW_SCORE",
+    "first_stop": "investment matrix (Low company / Low event = Reject)",
+    "all_blocks": [
+     "company score below the Medium cut-off",
+     "event score below the Medium cut-off",
+     "matrix does not allow it",
+     "past events lose money after costs"
+    ],
+    "company_score": 34.0814393939394,
+    "event_score": 55.030034594298954,
+    "exp_net_pct": -0.028,
+    "n": 852,
+    "fallback": "source+category+subcategory"
+   },
+   {
+    "event_id": "NEWS-142257845-AXP",
+    "symbol": "AXP",
+    "headline": "American Express Launches Amex Offers Integration with ChatGPT",
+    "v1_status": "WATCHLIST",
+    "first_stop": "investment matrix (Low company / Low event = Reject)",
+    "all_blocks": [
+     "company score below the Medium cut-off",
+     "event score below the Medium cut-off",
+     "matrix does not allow it",
+     "past events lose money after costs"
+    ],
+    "company_score": 57.27272727272727,
+    "event_score": 52.86345086786932,
+    "exp_net_pct": -0.03,
+    "n": 819,
+    "fallback": "source+category+subcategory"
+   },
+   {
+    "event_id": "NEWS-142257853-TMUS",
+    "symbol": "TMUS",
+    "headline": "Serve Robotics and T-Mobile Announce Strategic Partnership to Advance Physical AI",
+    "v1_status": "REJECTED_LOW_SCORE",
+    "first_stop": "investment matrix (Low company / Low event = Reject)",
+    "all_blocks": [
+     "company score below the Medium cut-off",
+     "event score below the Medium cut-off",
+     "matrix does not allow it",
+     "past events lose money after costs"
+    ],
+    "company_score": 45.80397727272727,
+    "event_score": 55.030034594298954,
+    "exp_net_pct": -0.028,
+    "n": 852,
+    "fallback": "source+category+subcategory"
+   },
+   {
+    "event_id": "NEWS-142356232-META",
+    "symbol": "META",
+    "headline": "Meta Launches 'Edits Plus' Subscription for Video Editing App",
+    "v1_status": "WATCHLIST",
+    "first_stop": "investment matrix (Medium company / Low event = Reject)",
+    "all_blocks": [
+     "event score below the Medium cut-off",
+     "matrix does not allow it",
+     "past events lose money after costs"
+    ],
+    "company_score": 70.11647727272727,
+    "event_score": 52.86345086786932,
+    "exp_net_pct": -0.03,
+    "n": 819,
+    "fallback": "source+category+subcategory"
+   },
+   {
+    "event_id": "NEWS-142356241-AMZN",
+    "symbol": "AMZN",
+    "headline": "OLEHENRIKSEN Skincare Launches on Amazon Beauty",
+    "v1_status": "WATCHLIST",
+    "first_stop": "investment matrix (Low company / Low event = Reject)",
+    "all_blocks": [
+     "company score below the Medium cut-off",
+     "event score below the Medium cut-off",
+     "matrix does not allow it",
+     "past events lose money after costs"
+    ],
+    "company_score": 56.83712121212122,
+    "event_score": 54.19890186106485,
+    "exp_net_pct": -0.099,
+    "n": 315,
+    "fallback": "source+category+subcategory"
+   },
+   {
+    "event_id": "NEWS-142357368-RTX",
+    "symbol": "RTX",
+    "headline": "RTX Launches New Software Solution for Critical Communication",
+    "v1_status": "REJECTED_LOW_SCORE",
+    "first_stop": "investment matrix (Low company / Low event = Reject)",
+    "all_blocks": [
+     "company score below the Medium cut-off",
+     "event score below the Medium cut-off",
+     "matrix does not allow it",
+     "past events lose money after costs"
+    ],
+    "company_score": 48.859848484848484,
+    "event_score": 52.86345086786932,
+    "exp_net_pct": -0.03,
+    "n": 819,
+    "fallback": "source+category+subcategory"
+   },
+   {
+    "event_id": "NEWS-142357370-LOW",
+    "symbol": "LOW",
+    "headline": "Lowe's Enters Partnership with Walmart for Appliance Sales",
+    "v1_status": "REJECTED_LOW_SCORE",
+    "first_stop": "investment matrix (Low company / Low event = Reject)",
+    "all_blocks": [
+     "company score below the Medium cut-off",
+     "event score below the Medium cut-off",
+     "matrix does not allow it",
+     "past events lose money after costs"
+    ],
+    "company_score": 53.08712121212121,
+    "event_score": 55.030034594298954,
+    "exp_net_pct": -0.028,
+    "n": 852,
+    "fallback": "source+category+subcategory"
+   }
+  ]
+ },
+ "all_time": {
+  "label": "all-time since 8 Dec",
+  "events": 39,
+  "reach_risk_v1": 0,
+  "AD_comparison": {
+   "A baseline (company Medium floor 60, event 60)": {
+    "changed_company_band": 0,
+    "changed_event_band": 0,
+    "changed_matrix_decision": 0,
+    "clear_matrix": 0,
+    "clear_every_stage2_gate": 0,
+    "blocked_only_by_net_return": 0,
+    "blocked_by_missing_evidence": 0
+   },
+   "B company floor 55 only": {
+    "changed_company_band": 9,
+    "changed_event_band": 0,
+    "changed_matrix_decision": 1,
+    "clear_matrix": 0,
+    "clear_every_stage2_gate": 0,
+    "blocked_only_by_net_return": 0,
+    "blocked_by_missing_evidence": 0
+   },
+   "C event floor 55 only": {
+    "changed_company_band": 0,
+    "changed_event_band": 10,
+    "changed_matrix_decision": 1,
+    "clear_matrix": 0,
+    "clear_every_stage2_gate": 0,
+    "blocked_only_by_net_return": 0,
+    "blocked_by_missing_evidence": 0
+   },
+   "D both 55": {
+    "changed_company_band": 9,
+    "changed_event_band": 10,
+    "changed_matrix_decision": 5,
+    "clear_matrix": 0,
+    "clear_every_stage2_gate": 0,
+    "blocked_only_by_net_return": 0,
+    "blocked_by_missing_evidence": 0
+   }
+  },
+  "company_score_distribution": {
+   "max": 80.4,
+   "median": 51.3,
+   "min": 22.4
+  },
+  "event_score_distribution": {
+   "max": 61.0,
+   "median": 52.9,
+   "min": 46.8
+  },
+  "sensitivity": {
+   "company_cuts": [
+    {
+     "value": [
+      80,
+      60
+     ],
+     "reach_risk": 0
+    },
+    {
+     "value": [
+      70,
+      60
+     ],
+     "reach_risk": 0
+    },
+    {
+     "value": [
+      65,
+      50
+     ],
+     "reach_risk": 0
+    },
+    {
+     "value": [
+      60,
+      50
+     ],
+     "reach_risk": 0
+    },
+    {
+     "value": [
+      50,
+      40
+     ],
+     "reach_risk": 0
+    }
+   ],
+   "event_cuts": [
+    {
+     "value": [
+      80,
+      60
+     ],
+     "reach_risk": 0
+    },
+    {
+     "value": [
+      70,
+      60
+     ],
+     "reach_risk": 0
+    },
+    {
+     "value": [
+      65,
+      50
+     ],
+     "reach_risk": 0
+    },
+    {
+     "value": [
+      60,
+      50
+     ],
+     "reach_risk": 0
+    },
+    {
+     "value": [
+      50,
+      40
+     ],
+     "reach_risk": 0
+    }
+   ],
+   "min_exp_net": [
+    {
+     "value": "+0.0%",
+     "reach_risk": 0
+    },
+    {
+     "value": "-0.1%",
+     "reach_risk": 0
+    },
+    {
+     "value": "-0.2%",
+     "reach_risk": 0
+    },
+    {
+     "value": null,
+     "reach_risk": 0
+    }
+   ],
+   "all_three_relaxed_together": 26
+  },
+  "detail": [
+   {
+    "event_id": "NEWS-139053828-LMT",
+    "symbol": "LMT",
+    "headline": "Lockheed Martin Approves E-Drill Process for Military Platforms",
+    "v1_status": "REJECTED_LOW_SCORE",
+    "first_stop": "investment matrix (Low company / Low event = Reject)",
+    "all_blocks": [
+     "company score below the Medium cut-off",
+     "event score below the Medium cut-off",
+     "matrix does not allow it",
+     "past events lose money after costs"
+    ],
+    "company_score": 45.19318181818182,
+    "event_score": 49.598053386984866,
+    "exp_net_pct": -0.182,
+    "n": 178,
+    "fallback": "source+category+subcategory"
+   },
+   {
+    "event_id": "NEWS-139054435-DIS",
+    "symbol": "DIS",
+    "headline": "Disney China Collaborates on Frozen-Themed Zone in Harbin",
+    "v1_status": "REJECTED_LOW_SCORE",
+    "first_stop": "investment matrix (Low company / Low event = Reject)",
+    "all_blocks": [
+     "company score below the Medium cut-off",
+     "event score below the Medium cut-off",
+     "matrix does not allow it",
+     "past events lose money after costs"
+    ],
+    "company_score": 34.30397727272727,
+    "event_score": 47.11617111105024,
+    "exp_net_pct": -0.044,
+    "n": 905,
+    "fallback": "source+category+subcategory"
+   },
+   {
+    "event_id": "NEWS-139122252-TSLA",
+    "symbol": "TSLA",
+    "headline": "Tesla Receives Partial Regulatory Approval for Advanced Driver-Assistance Features in Chin",
+    "v1_status": "REJECTED_LOW_SCORE",
+    "first_stop": "investment matrix (Low company / Low event = Reject)",
+    "all_blocks": [
+     "company score below the Medium cut-off",
+     "event score below the Medium cut-off",
+     "matrix does not allow it",
+     "past events lose money after costs"
+    ],
+    "company_score": 34.094065656565654,
+    "event_score": 49.598053386984866,
+    "exp_net_pct": -0.182,
+    "n": 178,
+    "fallback": "source+category+subcategory"
+   },
+   {
+    "event_id": "NEWS-139122253-QCOM",
+    "symbol": "QCOM",
+    "headline": "Cerence and Qualcomm Collaborate to Bring Generative AI to Production Vehicles",
+    "v1_status": "REJECTED_LOW_SCORE",
+    "first_stop": "investment matrix (Low company / Low event = Reject)",
+    "all_blocks": [
+     "company score below the Medium cut-off",
+     "event score below the Medium cut-off",
+     "matrix does not allow it",
+     "past events lose money after costs"
+    ],
+    "company_score": 28.15340909090909,
+    "event_score": 47.11617111105024,
+    "exp_net_pct": -0.044,
+    "n": 905,
+    "fallback": "source+category+subcategory"
+   },
+   {
+    "event_id": "NEWS-139122257-NKE",
+    "symbol": "NKE",
+    "headline": "LiftHER Announces Partnership with Nike Strength",
+    "v1_status": "REJECTED_LOW_SCORE",
+    "first_stop": "investment matrix (Low company / Low event = Reject)",
+    "all_blocks": [
+     "company score below the Medium cut-off",
+     "event score below the Medium cut-off",
+     "matrix does not allow it",
+     "past events lose money after costs"
+    ],
+    "company_score": 35.41295306001189,
+    "event_score": 47.11617111105024,
+    "exp_net_pct": -0.044,
+    "n": 905,
+    "fallback": "source+category+subcategory"
+   },
+   {
+    "event_id": "NEWS-139122258-CRM",
+    "symbol": "CRM",
+    "headline": "SmallBusinessLoans Launches Alto, an AI Agent Powered by Salesforce",
+    "v1_status": "REJECTED_LOW_SCORE",
+    "first_stop": "investment matrix (Low company / Low event = Reject)",
+    "all_blocks": [
+     "company score below the Medium cut-off",
+     "event score below the Medium cut-off",
+     "matrix does not allow it",
+     "past events lose money after costs"
+    ],
+    "company_score": 38.55113636363637,
+    "event_score": 46.757740495540055,
+    "exp_net_pct": -0.016,
+    "n": 879,
+    "fallback": "source+category+subcategory"
+   },
+   {
+    "event_id": "NEWS-139122259-NFLX",
+    "symbol": "NFLX",
+    "headline": "Netflix and Expedia Launch 'Going Places with Emily' Campaign",
+    "v1_status": "WATCHLIST",
+    "first_stop": "investment matrix (Low company / Low event = Reject)",
+    "all_blocks": [
+     "company score below the Medium cut-off",
+     "event score below the Medium cut-off",
+     "matrix does not allow it",
+     "past events lose money after costs"
+    ],
+    "company_score": 52.86647727272727,
+    "event_score": 47.11617111105024,
+    "exp_net_pct": -0.044,
+    "n": 905,
+    "fallback": "source+category+subcategory"
+   },
+   {
+    "event_id": "NEWS-139123284-VZ",
+    "symbol": "VZ",
+    "headline": "EZ Texting Partners with Verizon Business Marketplace",
+    "v1_status": "WATCHLIST",
+    "first_stop": "investment matrix (Low company / Low event = Reject)",
+    "all_blocks": [
+     "company score below the Medium cut-off",
+     "event score below the Medium cut-off",
+     "matrix does not allow it",
+     "past events lose money after costs"
+    ],
+    "company_score": 53.225267379679146,
+    "event_score": 47.11617111105024,
+    "exp_net_pct": -0.044,
+    "n": 905,
+    "fallback": "source+category+subcategory"
+   },
+   {
+    "event_id": "NEWS-139123316-ADBE",
+    "symbol": "ADBE",
+    "headline": "Shirofune Integrates with Adobe Analytics",
+    "v1_status": "REJECTED_LOW_SCORE",
+    "first_stop": "investment matrix (Low company / Low event = Reject)",
+    "all_blocks": [
+     "company score below the Medium cut-off",
+     "event score below the Medium cut-off",
+     "matrix does not allow it",
+     "past events lose money after costs"
+    ],
+    "company_score": 51.27840909090909,
+    "event_score": 46.757740495540055,
+    "exp_net_pct": -0.016,
+    "n": 879,
+    "fallback": "source+category+subcategory"
+   },
+   {
+    "event_id": "NEWS-139124584-SLB",
+    "symbol": "SLB",
+    "headline": "SLB Wins New and Extended Drilling Contracts for Chevron in Venezuela",
+    "v1_status": "REJECTED_LOW_SCORE",
+    "first_stop": "investment matrix (Low company / Low event = Reject)",
+    "all_blocks": [
+     "company score below the Medium cut-off",
+     "event score below the Medium cut-off",
+     "matrix does not allow it",
+     "past events lose money after costs"
+    ],
+    "company_score": 22.40975935828877,
+    "event_score": 50.462860325566176,
+    "exp_net_pct": -0.104,
+    "n": 237,
+    "fallback": "source+category+subcategory"
+   },
+   {
+    "event_id": "NEWS-139231109-WMT",
+    "symbol": "WMT",
+    "headline": "Loacker Launches Strawberry Quadratini at Walmart",
+    "v1_status": "REJECTED_LOW_SCORE",
+    "first_stop": "investment matrix (Low company / Low event = Reject)",
+    "all_blocks": [
+     "company score below the Medium cut-off",
+     "event score below the Medium cut-off",
+     "matrix does not allow it",
+     "past events lose money after costs"
+    ],
+    "company_score": 33.80366161616162,
+    "event_score": 46.757740495540055,
+    "exp_net_pct": -0.016,
+    "n": 879,
+    "fallback": "source+category+subcategory"
+   },
+   {
+    "event_id": "NEWS-139231112-V",
+    "symbol": "V",
+    "headline": "Lithic Launches 'Lithic Strata' Using Visa Intelligent Commerce for AI Agent Payments",
+    "v1_status": "REJECTED_LOW_SCORE",
+    "first_stop": "investment matrix (High company / Low event = Reject)",
+    "all_blocks": [
+     "event score below the Medium cut-off",
+     "matrix does not allow it",
+     "past events lose money after costs"
+    ],
+    "company_score": 80.36363636363636,
+    "event_score": 46.757740495540055,
+    "exp_net_pct": -0.016,
+    "n": 879,
+    "fallback": "source+category+subcategory"
+   },
+   {
+    "event_id": "NEWS-139231123-CSCO",
+    "symbol": "CSCO",
+    "headline": "Presidio Earns Cisco Secure AI Infrastructure Specialization",
+    "v1_status": "REJECTED_LOW_SCORE",
+    "first_stop": "investment matrix (Low company / Low event = Reject)",
+    "all_blocks": [
+     "company score below the Medium cut-off",
+     "event score below the Medium cut-off",
+     "matrix does not allow it",
+     "past events lose money after costs"
+    ],
+    "company_score": 45.539772727272734,
+    "event_score": 50.462860325566176,
+    "exp_net_pct": -0.104,
+    "n": 237,
+    "fallback": "source+category+subcategory"
+   },
+   {
+    "event_id": "NEWS-139231124-NVDA",
+    "symbol": "NVDA",
+    "headline": "Reco Announces Integration with NVIDIA OpenShell",
+    "v1_status": "REJECTED_LOW_SCORE",
+    "first_stop": "investment matrix (Medium company / Low event = Reject)",
+    "all_blocks": [
+     "event score below the Medium cut-off",
+     "matrix does not allow it",
+     "past events lose money after costs"
+    ],
+    "company_score": 74.23295454545455,
+    "event_score": 46.757740495540055,
+    "exp_net_pct": -0.016,
+    "n": 879,
+    "fallback": "source+category+subcategory"
+   },
+   {
+    "event_id": "NEWS-139231128-DE",
+    "symbol": "DE",
+    "headline": "John Deere Renews Partnership with National Thoroughbred Racing Association",
+    "v1_status": "WATCHLIST",
+    "first_stop": "investment matrix (Low company / Low event = Reject)",
+    "all_blocks": [
+     "company score below the Medium cut-off",
+     "event score below the Medium cut-off",
+     "matrix does not allow it",
+     "past events lose money after costs"
+    ],
+    "company_score": 50.109848484848484,
+    "event_score": 47.11617111105024,
+    "exp_net_pct": -0.044,
+    "n": 905,
+    "fallback": "source+category+subcategory"
+   },
+   {
+    "event_id": "NEWS-139232384-CVX",
+    "symbol": "CVX",
+    "headline": "SLB Awarded Contracts to Support Chevron Joint Ventures' Drilling Program in Venezuela",
+    "v1_status": "REJECTED_LOW_SCORE",
+    "first_stop": "investment matrix (Low company / Low event = Reject)",
+    "all_blocks": [
+     "company score below the Medium cut-off",
+     "event score below the Medium cut-off",
+     "matrix does not allow it",
+     "past events lose money after costs"
+    ],
+    "company_score": 53.397154316271966,
+    "event_score": 46.779471956557444,
+    "exp_net_pct": -0.075,
+    "n": 1678,
+    "fallback": "source+category"
+   },
+   {
+    "event_id": "NEWS-139232389-PEP",
+    "symbol": "PEP",
+    "headline": "Doritos Protein Snacks Expand Retail Availability",
+    "v1_status": "REJECTED_LOW_SCORE",
+    "first_stop": "investment matrix (Low company / Low event = Reject)",
+    "all_blocks": [
+     "company score below the Medium cut-off",
+     "event score below the Medium cut-off",
+     "matrix does not allow it",
+     "past events lose money after costs"
+    ],
+    "company_score": 59.01199494949495,
+    "event_score": 50.462860325566176,
+    "exp_net_pct": -0.104,
+    "n": 237,
+    "fallback": "source+category+subcategory"
+   },
+   {
+    "event_id": "NEWS-139232393-WFC",
+    "symbol": "WFC",
+    "headline": "Wells Fargo Launches Custody Platform for Registered Investment Advisors",
+    "v1_status": "REJECTED_LOW_SCORE",
+    "first_stop": "investment matrix (Low company / Low event = Reject)",
+    "all_blocks": [
+     "company score below the Medium cut-off",
+     "event score below the Medium cut-off",
+     "matrix does not allow it",
+     "past events lose money after costs"
+    ],
+    "company_score": 37.29545454545455,
+    "event_score": 46.757740495540055,
+    "exp_net_pct": -0.016,
+    "n": 879,
+    "fallback": "source+category+subcategory"
+   },
+   {
+    "event_id": "NEWS-139232406-CMCSA",
+    "symbol": "CMCSA",
+    "headline": "Comcast Business Named Cisco's Global Service Provider Partner of the Year",
+    "v1_status": "REJECTED_LOW_SCORE",
+    "first_stop": "investment matrix (Low company / Low event = Reject)",
+    "all_blocks": [
+     "company score below the Medium cut-off",
+     "event score below the Medium cut-off",
+     "matrix does not allow it",
+     "past events lose money after costs"
+    ],
+    "company_score": 35.57820855614973,
+    "event_score": 47.11617111105024,
+    "exp_net_pct": -0.044,
+    "n": 905,
+    "fallback": "source+category+subcategory"
+   },
+   {
+    "event_id": "NEWS-141682684-NVDA",
+    "symbol": "NVDA",
+    "headline": "Aleria Adopts NVIDIA OpenShell Reference Architecture for AI Agent Security",
+    "v1_status": "WATCHLIST",
+    "first_stop": "investment matrix (Medium company / Low event = Reject)",
+    "all_blocks": [
+     "event score below the Medium cut-off",
+     "matrix does not allow it",
+     "past events lose money after costs"
+    ],
+    "company_score": 72.16856060606061,
+    "event_score": 55.030034594298954,
+    "exp_net_pct": -0.028,
+    "n": 852,
+    "fallback": "source+category+subcategory"
+   },
+   {
+    "event_id": "NEWS-141808066-MSFT",
+    "symbol": "MSFT",
+    "headline": "Emergent Software Achieves Microsoft Frontier Partner Specialization",
+    "v1_status": "WATCHLIST",
+    "first_stop": "investment matrix (Low company / Low event = Reject)",
+    "all_blocks": [
+     "company score below the Medium cut-off",
+     "event score below the Medium cut-off",
+     "matrix does not allow it",
+     "past events lose money after costs"
+    ],
+    "company_score": 56.44886363636364,
+    "event_score": 58.2660815710748,
+    "exp_net_pct": -0.057,
+    "n": 78,
+    "fallback": "source+category+subcategory"
+   },
+   {
+    "event_id": "NEWS-141808072-LMT",
+    "symbol": "LMT",
+    "headline": "Lockheed Martin Announces Midcourse Kill Vehicle Demonstration",
+    "v1_status": "REJECTED_LOW_SCORE",
+    "first_stop": "investment matrix (Low company / Low event = Reject)",
+    "all_blocks": [
+     "company score below the Medium cut-off",
+     "event score below the Medium cut-off",
+     "matrix does not allow it",
+     "past events lose money after costs"
+    ],
+    "company_score": 47.44318181818182,
+    "event_score": 52.86345086786932,
+    "exp_net_pct": -0.03,
+    "n": 819,
+    "fallback": "source+category+subcategory"
+   },
+   {
+    "event_id": "NEWS-141808073-AMZN",
+    "symbol": "AMZN",
+    "headline": "Amazon Developing New Mobile AI Devices for 2027",
+    "v1_status": "WATCHLIST",
+    "first_stop": "investment matrix (Low company / Low event = Reject)",
+    "all_blocks": [
+     "company score below the Medium cut-off",
+     "event score below the Medium cut-off",
+     "matrix does not allow it",
+     "past events lose money after costs"
+    ],
+    "company_score": 56.83712121212122,
+    "event_score": 54.19890186106485,
+    "exp_net_pct": -0.099,
+    "n": 315,
+    "fallback": "source+category+subcategory"
+   },
+   {
+    "event_id": "NEWS-141808077-JNJ",
+    "symbol": "JNJ",
+    "headline": "Johnson & Johnson Unit Gets FDA Approval For Blood Cancer Treatments",
+    "v1_status": "WATCHLIST",
+    "first_stop": "investment matrix (Low company / Low event = Reject)",
+    "all_blocks": [
+     "company score below the Medium cut-off",
+     "event score below the Medium cut-off",
+     "matrix does not allow it",
+     "past events lose money after costs"
+    ],
+    "company_score": 56.01136363636363,
+    "event_score": 59.150568516206484,
+    "exp_net_pct": -0.163,
+    "n": 50,
+    "fallback": "source+category+subcategory"
+   },
+   {
+    "event_id": "NEWS-141893388-DIS",
+    "symbol": "DIS",
+    "headline": "Disney Appoints Jennifer Prince as Head of Commercial Partnerships",
+    "v1_status": "REJECTED_LOW_SCORE",
+    "first_stop": "investment matrix (Low company / Low event = Reject)",
+    "all_blocks": [
+     "company score below the Medium cut-off",
+     "event score below the Medium cut-off",
+     "matrix does not allow it",
+     "past events lose money after costs"
+    ],
+    "company_score": 34.61647727272727,
+    "event_score": 55.030034594298954,
+    "exp_net_pct": -0.028,
+    "n": 852,
+    "fallback": "source+category+subcategory"
+   },
+   {
+    "event_id": "NEWS-142040500-META",
+    "symbol": "META",
+    "headline": "Meta Expands Muse AI Agent to European Union",
+    "v1_status": "WATCHLIST",
+    "first_stop": "investment matrix (Medium company / Low event = Reject)",
+    "all_blocks": [
+     "event score below the Medium cut-off",
+     "matrix does not allow it",
+     "past events lose money after costs"
+    ],
+    "company_score": 70.11647727272727,
+    "event_score": 54.19890186106485,
+    "exp_net_pct": -0.099,
+    "n": 315,
+    "fallback": "source+category+subcategory"
+   },
+   {
+    "event_id": "NEWS-142041415-AVGO",
+    "symbol": "AVGO",
+    "headline": "Broadcom Reports October-Quarter Financial Results and Raises AI Revenue Guidance",
+    "v1_status": "WATCHLIST",
+    "first_stop": "investment matrix (Low company / Medium event = Reject)",
+    "all_blocks": [
+     "company score below the Medium cut-off",
+     "matrix does not allow it",
+     "past events lose money after costs"
+    ],
+    "company_score": 56.29734848484849,
+    "event_score": 61.03411693050163,
+    "exp_net_pct": -0.125,
+    "n": 163,
+    "fallback": "source+category+subcategory"
+   },
+   {
+    "event_id": "NEWS-142041416-MA",
+    "symbol": "MA",
+    "headline": "Mastercard Partners with Credit Card Association of the Philippines for Anti-Fraud Campaig",
+    "v1_status": "WATCHLIST",
+    "first_stop": "investment matrix (Low company / Low event = Reject)",
+    "all_blocks": [
+     "company score below the Medium cut-off",
+     "event score below the Medium cut-off",
+     "matrix does not allow it",
+     "past events lose money after costs"
+    ],
+    "company_score": 59.45454545454545,
+    "event_score": 55.030034594298954,
+    "exp_net_pct": -0.028,
+    "n": 852,
+    "fallback": "source+category+subcategory"
+   },
+   {
+    "event_id": "NEWS-142148876-TXN",
+    "symbol": "TXN",
+    "headline": "SEALSQ Highlights Growth Strategy Including Texas Instruments Agreements",
+    "v1_status": "REJECTED_LOW_SCORE",
+    "first_stop": "investment matrix (Low company / Low event = Reject)",
+    "all_blocks": [
+     "company score below the Medium cut-off",
+     "event score below the Medium cut-off",
+     "matrix does not allow it"
+    ],
+    "company_score": 40.99431818181819,
+    "event_score": 56.6570928883475,
+    "exp_net_pct": 0.11,
+    "n": 52,
+    "fallback": "source+category+subcategory"
+   },
+   {
+    "event_id": "NEWS-142149299-COST",
+    "symbol": "COST",
+    "headline": "Costco Intends to Open 33 New Warehouses in Fiscal 2027",
+    "v1_status": "WATCHLIST",
+    "first_stop": "investment matrix (Low company / Low event = Reject)",
+    "all_blocks": [
+     "company score below the Medium cut-off",
+     "event score below the Medium cut-off",
+     "matrix does not allow it",
+     "past events lose money after costs"
+    ],
+    "company_score": 54.01199494949495,
+    "event_score": 54.19890186106485,
+    "exp_net_pct": -0.099,
+    "n": 315,
+    "fallback": "source+category+subcategory"
+   },
+   {
+    "event_id": "NEWS-142190847-AMZN",
+    "symbol": "AMZN",
+    "headline": "Amazon Launches 'Alexa for Shopping' AI Assistant on Amazon.in",
+    "v1_status": "WATCHLIST",
+    "first_stop": "investment matrix (Low company / Low event = Reject)",
+    "all_blocks": [
+     "company score below the Medium cut-off",
+     "event score below the Medium cut-off",
+     "matrix does not allow it",
+     "past events lose money after costs"
+    ],
+    "company_score": 56.83712121212122,
+    "event_score": 52.86345086786932,
+    "exp_net_pct": -0.03,
+    "n": 819,
+    "fallback": "source+category+subcategory"
+   },
+   {
+    "event_id": "NEWS-142191412-T",
+    "symbol": "T",
+    "headline": "AT&T CEO John Stankey Signals Openness to Additional Satellite Partnerships",
+    "v1_status": "REJECTED_LOW_SCORE",
+    "first_stop": "investment matrix (Low company / Low event = Reject)",
+    "all_blocks": [
+     "company score below the Medium cut-off",
+     "event score below the Medium cut-off",
+     "matrix does not allow it",
+     "past events lose money after costs"
+    ],
+    "company_score": 32.6370320855615,
+    "event_score": 55.030034594298954,
+    "exp_net_pct": -0.028,
+    "n": 852,
+    "fallback": "source+category+subcategory"
+   },
+   {
+    "event_id": "NEWS-142191424-WMT",
+    "symbol": "WMT",
+    "headline": "Lowe's and Walmart Announce Partnership for Appliance Sales",
+    "v1_status": "REJECTED_LOW_SCORE",
+    "first_stop": "investment matrix (Low company / Low event = Reject)",
+    "all_blocks": [
+     "company score below the Medium cut-off",
+     "event score below the Medium cut-off",
+     "matrix does not allow it",
+     "past events lose money after costs"
+    ],
+    "company_score": 34.0814393939394,
+    "event_score": 55.030034594298954,
+    "exp_net_pct": -0.028,
+    "n": 852,
+    "fallback": "source+category+subcategory"
+   },
+   {
+    "event_id": "NEWS-142257845-AXP",
+    "symbol": "AXP",
+    "headline": "American Express Launches Amex Offers Integration with ChatGPT",
+    "v1_status": "WATCHLIST",
+    "first_stop": "investment matrix (Low company / Low event = Reject)",
+    "all_blocks": [
+     "company score below the Medium cut-off",
+     "event score below the Medium cut-off",
+     "matrix does not allow it",
+     "past events lose money after costs"
+    ],
+    "company_score": 57.27272727272727,
+    "event_score": 52.86345086786932,
+    "exp_net_pct": -0.03,
+    "n": 819,
+    "fallback": "source+category+subcategory"
+   },
+   {
+    "event_id": "NEWS-142257853-TMUS",
+    "symbol": "TMUS",
+    "headline": "Serve Robotics and T-Mobile Announce Strategic Partnership to Advance Physical AI",
+    "v1_status": "REJECTED_LOW_SCORE",
+    "first_stop": "investment matrix (Low company / Low event = Reject)",
+    "all_blocks": [
+     "company score below the Medium cut-off",
+     "event score below the Medium cut-off",
+     "matrix does not allow it",
+     "past events lose money after costs"
+    ],
+    "company_score": 45.80397727272727,
+    "event_score": 55.030034594298954,
+    "exp_net_pct": -0.028,
+    "n": 852,
+    "fallback": "source+category+subcategory"
+   },
+   {
+    "event_id": "NEWS-142356232-META",
+    "symbol": "META",
+    "headline": "Meta Launches 'Edits Plus' Subscription for Video Editing App",
+    "v1_status": "WATCHLIST",
+    "first_stop": "investment matrix (Medium company / Low event = Reject)",
+    "all_blocks": [
+     "event score below the Medium cut-off",
+     "matrix does not allow it",
+     "past events lose money after costs"
+    ],
+    "company_score": 70.11647727272727,
+    "event_score": 52.86345086786932,
+    "exp_net_pct": -0.03,
+    "n": 819,
+    "fallback": "source+category+subcategory"
+   },
+   {
+    "event_id": "NEWS-142356241-AMZN",
+    "symbol": "AMZN",
+    "headline": "OLEHENRIKSEN Skincare Launches on Amazon Beauty",
+    "v1_status": "WATCHLIST",
+    "first_stop": "investment matrix (Low company / Low event = Reject)",
+    "all_blocks": [
+     "company score below the Medium cut-off",
+     "event score below the Medium cut-off",
+     "matrix does not allow it",
+     "past events lose money after costs"
+    ],
+    "company_score": 56.83712121212122,
+    "event_score": 54.19890186106485,
+    "exp_net_pct": -0.099,
+    "n": 315,
+    "fallback": "source+category+subcategory"
+   },
+   {
+    "event_id": "NEWS-142357368-RTX",
+    "symbol": "RTX",
+    "headline": "RTX Launches New Software Solution for Critical Communication",
+    "v1_status": "REJECTED_LOW_SCORE",
+    "first_stop": "investment matrix (Low company / Low event = Reject)",
+    "all_blocks": [
+     "company score below the Medium cut-off",
+     "event score below the Medium cut-off",
+     "matrix does not allow it",
+     "past events lose money after costs"
+    ],
+    "company_score": 48.859848484848484,
+    "event_score": 52.86345086786932,
+    "exp_net_pct": -0.03,
+    "n": 819,
+    "fallback": "source+category+subcategory"
+   },
+   {
+    "event_id": "NEWS-142357370-LOW",
+    "symbol": "LOW",
+    "headline": "Lowe's Enters Partnership with Walmart for Appliance Sales",
+    "v1_status": "REJECTED_LOW_SCORE",
+    "first_stop": "investment matrix (Low company / Low event = Reject)",
+    "all_blocks": [
+     "company score below the Medium cut-off",
+     "event score below the Medium cut-off",
+     "matrix does not allow it",
+     "past events lose money after costs"
+    ],
+    "company_score": 53.08712121212121,
+    "event_score": 55.030034594298954,
+    "exp_net_pct": -0.028,
+    "n": 852,
+    "fallback": "source+category+subcategory"
+   }
+  ]
+ }
+}

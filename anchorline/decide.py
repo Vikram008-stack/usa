@@ -67,6 +67,20 @@ def outcome_stats(feats: pd.DataFrame, out: pd.DataFrame, min_n: int) -> pd.Data
     return pd.concat([feats.reset_index(drop=True), pd.DataFrame(rows)], axis=1)
 
 
+def history_score(exp_net) -> float:
+    """Historical-performance input (0-100). exp_net is a DECIMAL return after costs (0.001 = +0.10%). 50 + 33 x (return in percentage points):
+    +0.10% -> 53.3, -0.10% -> 46.7. The 0-100 range is enforced by the clip (a return beyond about +/-1.5 pp saturates). Converted exactly once, here."""
+    return float(np.clip(50 + exp_net * 100 * 33, 0, 100)) if np.isfinite(exp_net) else float("nan")
+
+
+def effective_event_weights(parts: dict, W=None) -> dict:
+    """Configured weights, and the weights actually in effect after dropping any missing input and re-normalising the rest proportionally."""
+    W = W or EVENT_W
+    present = {k: w for k, w in W.items() if parts.get(k) is not None and np.isfinite(parts[k])}
+    tot = sum(present.values()) or 1.0
+    return {"configured": dict(W), "effective": {k: round(w / tot, 4) for k, w in present.items()}, "missing": [k for k in W if k not in present]}
+
+
 def score(df: pd.DataFrame, cfg: engine.Config) -> pd.DataFrame:
     df = df.copy()
     imp, sur, per = [], [], []
@@ -74,7 +88,7 @@ def score(df: pd.DataFrame, cfg: engine.Config) -> pd.DataFrame:
         a, b, c = engine.impact_from_event(r)
         imp.append(a); sur.append(b); per.append(c)
     df["ev_impact"], df["ev_surprise"], df["ev_persist"] = imp, sur, per
-    df["ev_history"] = df["exp_net"].apply(lambda x: float(np.clip(50 + x * 100 * 33, 0, 100)) if np.isfinite(x) else np.nan)
+    df["ev_history"] = df["exp_net"].apply(history_score)
     df["ev_market"] = 100 - df["risk_market"]
     W = EVENT_W
     num = sum(W[k] * df[k].fillna(0) for k in W)

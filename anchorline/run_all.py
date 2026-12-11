@@ -15,6 +15,12 @@ from .stats import SPLITS, assign_split, cluster_boot, holm, max_drawdown, perf
 from . import validate as V
 
 
+def giveback_score(peak_gain: float, current_ret: float) -> float:
+    """The 'remaining upside deterioration' input (0-100, higher = more sell urgency). It measures UPSIDE ALREADY LOST: the share of the peak gain given back
+    (peak 3.0%, now 0.6% -> 80). It does NOT measure upside still available, so higher = sell sooner is the intended direction; only the label needed correcting."""
+    return float(np.clip((peak_gain - current_ret) / max(peak_gain, .01), 0, 1) * 100) if peak_gain > 0 else 0.0
+
+
 def exit_score_overlay(trades: pd.DataFrame, feats: pd.DataFrame, news: pd.DataFrame) -> pd.DataFrame:
     """Stage 5.3 exit-score rubric evaluated at the close of day 1 and day 2 of each simulated trade (daily bars).
     Components (0-100, higher = more urgent): thesis 30%, adverse move 25%, negative follow-up news 20%,
@@ -40,7 +46,7 @@ def exit_score_overlay(trades: pd.DataFrame, feats: pd.DataFrame, news: pd.DataF
             mfe_run = max(mfe_run, d["h"][i] / entry - 1)
             stop = max(.005, t.stop_pct if np.isfinite(t.stop_pct) else .02)
             adverse = float(np.clip(-ret / stop, 0, 1) * 100)
-            giveback = float(np.clip((mfe_run - ret) / max(mfe_run, .01), 0, 1) * 100) if mfe_run > 0 else 0.0
+            giveback = giveback_score(mfe_run, ret)
             until = np.datetime64(pd.Timestamp(d["date"][i]) + pd.Timedelta(hours=21))
             arr = nn.get(t.symbol, np.array([], dtype="datetime64[ns]"))
             k = int(((arr.astype("datetime64[ns]") > np.datetime64(t.entry_time.tz_convert(None))) & (arr.astype("datetime64[ns]") <= until)).sum())

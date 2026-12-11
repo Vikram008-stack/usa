@@ -69,13 +69,16 @@ def comparable_stats(source: str, cat: str, sub: str, entry_mode: str, exit_name
             boot = np.random.default_rng(1).choice(x, size=(1000, len(x))).mean(1)
             e = (len(x) * x.mean() + k * gm) / (len(x) + k)
             reason = g.exit_reason.values
-            return {"group": name, "n": int(len(x)), "exp_net": float(e), "raw_mean": float(x.mean()),
+            return {"group": name, "fallback_level": ["source+category+subcategory", "source+category", "source"].index(name) + 1, "shrinkage_k": k, "min_comparable_events": min_n,
+                    "comparison_set": "positive-sentiment past events only, quarantined tickers removed", "event_ids": [str(v) for v in g.event_id.values[:200]],
+                    "evidence_kind": "enough similar events", "n": int(len(x)), "exp_net": float(e), "raw_mean": float(x.mean()),
                     "ci_low": float(np.percentile(boot, 2.5)), "ci_high": float(np.percentile(boot, 97.5)),
                     "p_loss": float((x < 0).mean()), "p_target": float((reason == "target").mean()),
                     "p_stop": float(np.isin(reason, ["stop", "stop_gap", "trail"]).mean()),
                     "avg_mfe": float(g.mfe.mean()), "avg_mae": float(g.mae.mean()), "median_hold_days": float(g.hold_days.median()),
                     "exp_ret_1d": float(g.ret_day1.mean()), "exp_ret_2d": float(g.ret_day2.mean()), "exp_ret_3d": float(g.ret_day3.mean())}
-    return {"group": "none", "n": int(len(glob)), "exp_net": None}
+    return {"group": "none", "fallback_level": None, "n": int(len(glob)), "exp_net": None, "min_comparable_events": min_n,
+            "evidence_kind": f"INSUFFICIENT EVIDENCE: fewer than {min_n} similar past events at every fallback level (this is not a finding that they lost money)"}
 
 
 @lru_cache(maxsize=1)
@@ -84,7 +87,7 @@ def _aliases():
 
 
 # ---------------------------------------------------------------- stage 1
-def classify_one(a: dict, legacy: bool = False) -> dict:
+def classify_one(a: dict, legacy: bool = False, trial: dict = None) -> dict:
     """a: {id, symbol, headline, summary, content, source, url, created_at}."""
     sym = a["symbol"]
     head, summ, cont = a.get("headline") or "", a.get("summary") or "", a.get("content") or ""
@@ -129,6 +132,13 @@ def classify_one(a: dict, legacy: bool = False) -> dict:
         cred = 95
     else:
         cred = 60
+    trial = trial or {}
+    pub = None
+    if not legacy:
+        from . import eligibility as _el
+        pub = _el.publisher(a.get("url"), [t for n_ in names for t in n_.split() if len(t) > 3])
+        if trial.get("source"):
+            cred = 0 if rumor else pub["score"]
     assessment = None
     if not legacy:
         from . import eligibility
@@ -166,11 +176,24 @@ def classify_one(a: dict, legacy: bool = False) -> dict:
         reject.append(assessment["skip_reason"])          # the specific missing fact, not the category label, is what stops the event
     sig = min(sig, 100)
     W = C.W_NEWS
-    score = W["credibility"] * cred + W["significance"] * sig + W["relevance"] * relevance + W["confirmation"] * conf + W["freshness"] * 100
+    fresh, age_h = 100, None
+    try:
+        t_pub = pd.Timestamp(a["created_at"]).tz_convert("UTC") if pd.Timestamp(a["created_at"]).tzinfo else pd.Timestamp(a["created_at"], tz="UTC")
+        t_dec = pd.Timestamp(a.get("decision_time") or pd.Timestamp.now(tz="UTC"))
+        t_dec = t_dec.tz_convert("UTC") if t_dec.tzinfo else t_dec.tz_localize("UTC")
+        age_h = max((t_dec - t_pub).total_seconds() / 3600.0, 0.0)
+    except Exception:
+        age_h = None
+    if trial.get("freshness") and age_h is not None:
+        from . import eligibility as _el2
+        fresh = _el2.freshness_trial(age_h)
+    score = W["credibility"] * cred + W["significance"] * sig + W["relevance"] * relevance + W["confirmation"] * conf + W["freshness"] * fresh
     margin = abs(p - n)
     confidence = round(min(1.0, 0.35 * matched + 0.25 * (relevance >= 60) + 0.2 * min(margin, 3) / 3 + 0.2 * (not rumor)), 2)
     return {"category": cat, "subcategory": sub, "secondary_categories": secondary, "sentiment": sent, "sentiment_evidence": {"positive_hits": p, "negative_hits": n},
-            "credibility": cred, "materiality": sig, "relevance": relevance, "confirmation": conf, "freshness": 100,
+            "credibility": cred, "materiality": sig, "relevance": relevance, "confirmation": conf, "freshness": fresh, "article_age_hours": None if age_h is None else round(age_h, 2),
+            "publisher": pub, "inputs_in_effect": {"credibility": "publisher identity table" if trial.get("source") else "v1 rule (95 official-sounding headline / 60 / 0 rumour)",
+                                                  "freshness": "trial schedule by article age" if trial.get("freshness") else "v1 constant 100 (no effect)"},
             "news_score": round(score, 1), "deal_value_usd": amt, "deal_to_revenue_ratio": ratio,
             "classification_confidence": confidence, "confidence_note": "heuristic rule-match strength, UNCALIBRATED (audited accuracy 74% category / 79% sentiment)",
             "identity": ident, "mandatory_rejections": reject, "eligibility": assessment}
@@ -183,13 +206,14 @@ def _rev():
 
 
 # ---------------------------------------------------------------- full journey
-def run_pipeline(a: dict, market: dict, portfolio: safety.Portfolio, cfg: dict, recent_negative_news: int = 0, contradictory: bool = False, legacy: bool = False) -> dict:
+def run_pipeline(a: dict, market: dict, portfolio: safety.Portfolio, cfg: dict, recent_negative_news: int = 0, contradictory: bool = False, legacy: bool = False, trial: dict = None) -> dict:
     """market: {price(last/ask), bid, ask, spread_pct, data_age_s, prev_close, halted}. Returns the decision journey."""
     apply_config(cfg)
     ecfg = engine_config(cfg)
     j = {"config_version": cfg.get("_version"), "event_id": f"NEWS-{a['id']}", "symbol": a["symbol"], "inputs": {k: a.get(k) for k in ("headline", "source", "url", "created_at")}}
-    s1 = classify_one(a, legacy=legacy)
+    s1 = classify_one(a, legacy=legacy, trial=trial)
     j["stage1"] = s1
+    s1["effective_gate"] = {"configured_bands": [[b["min"], b["decision"]] for b in cfg["stage1"]["decision_bands"]], "applied": ("score >= 65 advances; 50 to <65 waits; below 50 skipped (configured bands)" if (trial or {}).get("bands") else "score >= 50 advances (v1 actual gate; the 65/80 bands label but do not stop events)")}
     bands = cfg["stage1"]["decision_bands"]
     s1["decision"] = "Reject (mandatory)" if s1["mandatory_rejections"] else next(b["decision"] for b in bands if s1["news_score"] >= b["min"])
     if contradictory:
@@ -197,13 +221,16 @@ def run_pipeline(a: dict, market: dict, portfolio: safety.Portfolio, cfg: dict, 
         s1["decision"] = "Reject (mandatory)"
     if s1.get("identity", {}).get("status") == "QUARANTINED":
         return _finish(j, "QUARANTINED_ENTITY", "ticker tag not verified (" + s1["identity"]["rule"] + "): " + s1["identity"]["reason"], stage="stage1")
-    ok_cats = list("ABCD") if legacy else list("ABCD") + ["Other event", "Unclassified"]
+    in_headline = s1.get("relevance", 0) >= 100
+    ok_cats = list("ABCD") if legacy else list("ABCD") + ["Other event", "Unclassified"] + (["E"] if in_headline else [])      # macro advances only with a company named in the headline
     if s1["mandatory_rejections"] or s1["category"] not in ok_cats:
         return _finish(j, "REJECTED_LOW_SCORE", "; ".join(s1["mandatory_rejections"]) or "macro news (category E) is not specific to one company", stage="stage1")
-    if s1["sentiment"] != "positive":
+    if (s1["sentiment"] != "positive") if legacy else (s1["sentiment"] == "negative"):       # revised: sentiment is an input; only clearly negative news is skipped (long-only is a strategy choice)
         return _finish(j, "REJECTED_LOW_SCORE", f"long-only engine: sentiment is {s1['sentiment']}", stage="stage1")
     if s1["news_score"] < cfg["stage1"]["decision_bands"][2]["min"]:
         return _finish(j, "REJECTED_LOW_SCORE", "news score below 50", stage="stage1")
+    if (trial or {}).get("bands") and s1["news_score"] < cfg["stage1"]["decision_bands"][1]["min"]:
+        return _finish(j, "WAITING_CONFIRMATION", f"news score {s1['news_score']} is in the 'wait for additional confirmation' band (50 to <65)", stage="stage1")
     # ---- data availability
     uni = DATA.universe().set_index("symbol")
     j["eligibility_fields"] = {
@@ -233,6 +260,14 @@ def run_pipeline(a: dict, market: dict, portfolio: safety.Portfolio, cfg: dict, 
                    "event_parts": {k: (None if not np.isfinite(r[k]) else round(float(r[k]), 1)) for k in ("ev_impact", "ev_surprise", "ev_history", "ev_persist", "ev_market")},
                    "company_band": r.company_band, "event_band": r.event_band, "matrix_decision": r.stage2_decision, "comparable": cs,
                    "investment_score": float(r.invest_score)}
+    parts = {k: (None if not np.isfinite(r[k]) else float(r[k])) for k in ("ev_impact", "ev_surprise", "ev_history", "ev_persist", "ev_market")}
+    j["stage2"]["event_weights"] = D.effective_event_weights(parts)
+    if j["stage2"]["event_weights"]["missing"]:
+        j["stage2"]["missing_inputs"] = [{"input": m_, "why": "expectations (consensus) are not observable for general news; the other inputs are re-weighted proportionally"} for m_ in j["stage2"]["event_weights"]["missing"]]
+    j["stage2"]["inputs_as_of"] = {"company_and_price_data_end": str(getattr(DATA, "last_date", lambda: None)() if hasattr(DATA, "last_date") else "see research pack"), "note": "daily bars, fundamentals and VIX come from the research pack, not live"}
+    if cs.get("exp_net") is not None:
+        j["stage2"]["comparable"]["evidence_kind"] = "historically unprofitable" if cs["exp_net"] <= 0 else "historically profitable after costs"
+    j["stage2"]["history_used_in"] = ["Stage 2 event score (25% weight)", "Stage 2 gate: expected net return must be above 0", "Stage 4 buy score (25% weight via profit score)"]
     if cs.get("exp_net") is None:
         return _finish(j, "BLOCKED_INSUFFICIENT_EVIDENCE", f"only {cs['n']} comparable events (need {ecfg.min_hist_n}); this is NOT evidence of losses", stage="stage2")
     # priced-in analysis
