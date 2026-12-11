@@ -96,7 +96,7 @@ def me(request: Request):
 def v2_shell():
     w = views.worker_state()
     return J({"readonly": READONLY, "clock": _market_clock(), "mode": execution.get_mode(), "kill_switch": execution.kill_switch_on(), "limits": safety.SAFETY_LOCKED,
-              "worker": {"alive": w["running"], "cloud_verified": w["cloud_verified"], "location": w["location"]}})
+              "worker": {"alive": w["running"], "cloud_verified": w["cloud_verified"], "location": w["location"], "poll": w["poll"]}})
 
 
 @app.get("/api/v2/my-portfolio")

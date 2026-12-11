@@ -63,10 +63,11 @@ def trading_days_after(start: datetime, n: int) -> str:
 
 # ------------------------------------------------------------------ worker
 class Worker:
-    def __init__(self, universe, news_fn=fetch_news, quote_fn=fetch_quote, deadline_fn=trading_days_after, broker=None, clock=None, advisor=None):
+    def __init__(self, universe, news_fn=fetch_news, quote_fn=fetch_quote, deadline_fn=trading_days_after, broker=None, clock=None, advisor=None, trading_open=None):
         self.universe, self.news_fn, self.quote_fn, self.deadline_fn, self.broker = list(universe), news_fn, quote_fn, deadline_fn, broker
         self.advisor = advisor  # callable(journey)->dict, advisory only (see gemini_advisor)
         self.clock = clock or (lambda: datetime.now(timezone.utc))
+        self.trading_open = trading_open   # None = always (local worker); the cloud poller passes the exchange-calendar gate so news ingestion never depends on it
         self.lease = None  # set by main() so unit tests and local one-off use never need Supabase
 
     # ---- portfolio view from local positions
@@ -102,13 +103,20 @@ class Worker:
             return 0
         n = 0
         newest = cursor
-        for a in arts:
+        budget = float(os.getenv("ANCHORLINE_BUDGET_S", "0") or 0)   # cloud poller: stop taking new articles after this many seconds; the backlog drains on the next poll
+        t_end = time.time() + budget if budget else None
+        arts = sorted(arts, key=lambda x: x.get("created_at") or "")
+        deferred = 0
+        for i, a in enumerate(arts):
+            if t_end and time.time() > t_end:
+                deferred = len(arts) - i
+                break
             newest = max(newest, a.get("created_at") or newest)
             for sym in [s for s in (a.get("symbols") or []) if s in self.universe]:
                 if self.process_article({**a, "symbol": sym}):
                     n += 1
         store.state_set("news_cursor", newest)
-        store.state_set("last_poll", {"ts": store.now(), "ok": True, "articles": len(arts), "new_events": n, "cursor": newest})
+        store.state_set("last_poll", {"ts": store.now(), "ok": True, "articles": len(arts), "new_events": n, "cursor": newest, "deferred_articles": deferred})
         return n
 
     def process_article(self, a: dict) -> bool:
@@ -132,8 +140,11 @@ class Worker:
         # advisory second opinion only for events that survived stage 1 (saves quota); it can never change j["status"]
         if self.advisor and j.get("final_stage") != "stage1" and j["status"] in ("QUALIFIED", "WAITING_CONFIRMATION", "WATCHLIST", "REJECTED_NEGATIVE_EXPECTANCY", "REJECTED_RISK"):
             j["gemini"] = self.advisor(j)
+        defer = j["status"] == "QUALIFIED" and self.trading_open is not None and not self.trading_open()
+        if defer:   # trading decisions are gated apart from ingestion: the event is stored and classified, but no simulated entry outside the session
+            j["execution"] = {"mode": execution.get_mode(), "allowed": False, "reasons": ["regular session closed: simulated entry not placed (event still recorded)"]}
         self._store(a, j)
-        if j["status"] == "QUALIFIED":
+        if j["status"] == "QUALIFIED" and not defer:
             self.act(j, market, port, cfg)
         return True
 
@@ -246,7 +257,7 @@ class Worker:
                   "owner": lease.owner_id(), "last_poll_at": lp.get("ts"), "last_poll_ok": lp.get("ok"), "last_poll_articles": lp.get("articles"),
                   "last_sync_at": ls.get("ts"), "last_sync_ok": ls.get("ok"), "last_report_at": rep[0]["g"] if rep else None,
                   "next_report_ist": daily_report.next_report_time().isoformat(),
-                  "interval_s": int(os.getenv("ANCHORLINE_INTERVAL_S", POLL_S)), "run_id": os.getenv("GITHUB_RUN_ID")}
+                  "interval_s": int(os.getenv("ANCHORLINE_INTERVAL_S", POLL_S)), "run_id": os.getenv("POLL_ID") or os.getenv("GITHUB_RUN_ID"), "trigger": os.getenv("POLL_TRIGGER")}
         store.ex("INSERT OR REPLACE INTO worker_heartbeat(id,ts,detail) VALUES(1,?,?)", (store.now(), json.dumps(detail)))
 
     def run(self, stop=lambda: False):

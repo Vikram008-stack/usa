@@ -164,7 +164,7 @@ def worker_state():
     hb = rows("SELECT * FROM worker_heartbeat")
     detail = json.loads(hb[0]["detail"]) if hb and hb[0]["detail"] else {}
     owner = str(detail.get("owner") or "")
-    loc = "cloud" if "github" in owner.lower() or "render" in owner.lower() else ("local" if owner else "unknown")
+    loc = "cloud" if any(k in owner.lower() for k in ("github", "render", "supabase", "cloud")) else ("local" if owner else "unknown")
     lcr = store.state_get("last_cloud_run")
     if not isinstance(lcr, dict) and loc == "cloud" and detail.get("run_id") and detail.get("last_sync_ok") and detail.get("last_sync_at"):
         # derived from the persisted heartbeat the cloud run itself wrote (owner, GitHub run id, successful sync): a stored record, not an assumption
@@ -180,9 +180,60 @@ def worker_state():
             "last_poll_at": detail.get("last_poll_at"), "last_poll_ok": detail.get("last_poll_ok"),
             "last_sync_at": detail.get("last_sync_at"), "last_sync_ok": detail.get("last_sync_ok"), "last_successful_sync": ts_ok,
             "last_report_at": detail.get("last_report_at"), "next_report_ist": detail.get("next_report_ist"),
-            "last_cloud_run": lcr if isinstance(lcr, dict) else None, "cloud_verified": bool(lcr),
+            "last_cloud_run": lcr if isinstance(lcr, dict) else None, "cloud_verified": bool(lcr), "poll": poll_status(),
             "next_scheduled_run": next_cloud_run() if loc == "cloud" or lcr else None,
             "note": "Timestamps are persisted by the worker; opening the dashboard cannot change them, so a stopped worker shows as stopped."}
+
+
+def poll_status(now=None):
+    """Cloud poll health from public.cloud_polls (written by the Supabase-scheduled poller itself). Never invented: with no table or no rows every field is None."""
+    from . import mktcal
+    now = now or datetime.now(timezone.utc)
+    out = {"interval_min": mktcal.POLL_EVERY_MIN, "late_after_s": mktcal.LATE_AFTER_S, "expected": "every %d minutes from 09:00 to 16:30 New York on exchange days" % mktcal.POLL_EVERY_MIN,
+           "last_successful_poll": None, "next_poll_due": None, "overdue": False, "overdue_by_s": None, "late_polls_today": 0, "recent": [], "market_open_startup": {"verified": False,
+           "note": "Not verified: no unattended scheduled poll at a market open has been recorded yet."}, "readiness": None, "source": "public.cloud_polls"}
+    nxt = mktcal.next_poll_slot(now)
+    out["next_poll_due"] = nxt.isoformat() if nxt else None
+    if not os.getenv("DATABASE_URL"):
+        return out
+    try:
+        from . import pg
+        with pg.connect() as c:
+            c.row_factory = __import__("psycopg").rows.dict_row
+            rws = c.execute("SELECT id,scheduled_for,started_at,finished_at,mode,trigger,gate,ok,new_events,detail FROM public.cloud_polls ORDER BY id DESC LIMIT 60").fetchall()
+            rd = c.execute("SELECT value FROM engine_state WHERE key='last_readiness'").fetchone()
+    except Exception:
+        return out
+    iso = lambda d: d.isoformat() if d else None
+    good = [r for r in rws if r["mode"] == "poll" and r["ok"] and str(r["gate"]).startswith("ran")]
+    if good:
+        out["last_successful_poll"] = {"id": good[0]["id"], "started_at": iso(good[0]["started_at"]), "finished_at": iso(good[0]["finished_at"]), "trigger": good[0]["trigger"],
+                                       "new_events": good[0]["new_events"], "gate": good[0]["gate"]}
+    out["recent"] = [{"id": r["id"], "mode": r["mode"], "trigger": r["trigger"], "gate": r["gate"], "ok": r["ok"], "scheduled_for": iso(r["scheduled_for"]), "started_at": iso(r["started_at"]),
+                      "finished_at": iso(r["finished_at"]), "new_events": r["new_events"],
+                      "late_s": round((r["started_at"] - r["scheduled_for"]).total_seconds()) if r["scheduled_for"] and r["started_at"] else None} for r in rws[:12]]
+    today = now.astimezone(ET).date()
+    out["late_polls_today"] = sum(1 for r in rws if r["scheduled_for"] and r["started_at"] and r["started_at"].astimezone(ET).date() == today
+                                  and (r["started_at"] - r["scheduled_for"]).total_seconds() > mktcal.LATE_AFTER_S)
+    prev = mktcal.previous_poll_slot(now)
+    if mktcal.windows(now)["ingest"] and prev:
+        age = (now - prev).total_seconds()
+        covered = any(r["mode"] == "poll" and r["gate"] and str(r["gate"]).startswith(("ran", "idle")) and r["started_at"] >= prev - timedelta(seconds=30) for r in rws)
+        if not covered and age > mktcal.LATE_AFTER_S:
+            out["overdue"], out["overdue_by_s"] = True, round(age)
+    for r in rws:   # unattended session start: a scheduled (pg_cron) poll that ran within 15 minutes of the 09:30 ET open
+        if r["mode"] == "poll" and r["trigger"] == "pg_cron" and str(r["gate"]).startswith("ran") and r["ok"]:
+            d = r["started_at"].astimezone(ET).date()
+            o = mktcal.open_utc(d)
+            if timedelta(0) <= r["started_at"] - o <= timedelta(minutes=15) and mktcal.is_session_day(d):
+                out["market_open_startup"] = {"verified": True, "poll_id": r["id"], "started_at": iso(r["started_at"]), "session_date": d.isoformat(), "trigger": "pg_cron",
+                                              "note": "A scheduled poll ran within 15 minutes of the open with no manual action; see the poll log below."}
+                break
+    if rd:
+        v = rd["value"]
+        v = json.loads(v) if isinstance(v, str) else v
+        out["readiness"] = {"ts": v.get("ts"), "ok": v.get("ok")}
+    return out
 
 
 def next_cloud_run(now=None):
@@ -205,7 +256,7 @@ def overview(scope: str = "session", date: str = None):
     w = worker_state()
     allt, nall, _ = stage_counts("all")
     return J({"scope": scope, "scope_label": label, "date": date or current_session(), "mode": w["mode"], "mode_name": w["mode_name"],
-              "portfolio": p, "worker": {k: w[k] for k in ("location", "running", "last_cloud_run", "cloud_verified", "last_successful_sync", "heartbeat_age_s")},
+              "portfolio": p, "worker": {k: w[k] for k in ("location", "running", "last_cloud_run", "cloud_verified", "last_successful_sync", "heartbeat_age_s", "poll")},
               "cloud_note": None if w["cloud_verified"] else "No cloud run has been verified yet.",
               "events_in_scope": n, "events_all_time": nall, "stages": table, "stages_all_time": allt,
               "labels": {"session": "Session totals follow the date filter (US/Eastern day of receipt).", "all": "All-time totals cover every stored event."}})
