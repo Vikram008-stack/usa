@@ -75,3 +75,53 @@ def previous_poll_slot(now=None):
             return t
         t -= timedelta(minutes=1)
     return None
+
+
+# ------------------------------------------------------------------ position clock (3 US trading days)
+from datetime import date  # noqa: E402
+
+PILOT_FIRST_DAY = date(2026, 12, 14)     # Mesa pilot: Mon 14 - Fri 18 December 2026
+PILOT_LAST_DAY = date(2026, 12, 18)
+EXIT_MARGIN_MIN = 10                      # exits are submitted this many minutes before the close so a market order can fill inside the session
+NO_NEW_ENTRY_AFTER = time(15, 0)          # on any day: no new simulated/paper buy after 15:00 ET (a position needs room to be monitored and sold)
+
+
+def counted_days(entry, n: int = 3, pilot_last=PILOT_LAST_DAY):
+    """The session dates a position held from `entry` (aware datetime) may occupy. Rule: the entry day counts as day 1 when the entry happens
+    on an exchange day before that day's close; otherwise day 1 is the next exchange day. The position must be sold on or before day n,
+    and (strategy choice, so completed trades can be judged by Friday) never later than the pilot's last day."""
+    t = _et(entry)
+    d = t.date()
+    if not (is_session_day(d) and t.time() < close_time(d)):
+        d = d + timedelta(days=1)
+        while not is_session_day(d):
+            d += timedelta(days=1)
+    days = []
+    while len(days) < n:
+        if is_session_day(d):
+            days.append(d)
+        d = d + timedelta(days=1)
+    if pilot_last and t.date() >= PILOT_FIRST_DAY:   # the Friday cap applies to pilot-week entries only
+        capped = [x for x in days if x <= pilot_last]
+        days = capped or days[:1]
+    return days
+
+
+def sell_by(entry, n: int = 3, pilot_last=PILOT_LAST_DAY) -> datetime:
+    """UTC instant at which the exit must be SUBMITTED: EXIT_MARGIN_MIN before the close of the last counted day."""
+    last = counted_days(entry, n, pilot_last)[-1]
+    c = datetime.combine(last, close_time(last), tzinfo=ET) - timedelta(minutes=EXIT_MARGIN_MIN)
+    return c.astimezone(timezone.utc)
+
+
+def entry_allowed(now=None, first=PILOT_FIRST_DAY, last=PILOT_LAST_DAY) -> tuple:
+    """(ok, reason) for opening a NEW paper position: inside the pilot week, inside the trading window, not in the final minutes of a day."""
+    t = _et(now)
+    w = windows(now)
+    if not (first <= t.date() <= last):
+        return False, f"outside the pilot window {first} to {last}"
+    if not w["trading"]:
+        return False, "regular session closed"
+    if t.time() >= NO_NEW_ENTRY_AFTER:
+        return False, "no new entries after 15:00 New York time"
+    return True, "ok"

@@ -4,6 +4,8 @@ A research        no orders, historical only
 B shadow          live decisions, simulated positions, NO broker orders (default)
 C engineering     broker connectivity test; explicit arming; capped; excluded from strategy metrics
 D autonomous      only with an approved, VALIDATED configuration and a QUALIFIED decision
+P pilot paper     Mesa pilot week only (14-18 Dec 2026): Alpaca PAPER orders for QUALIFIED decisions that pass every safety rule; needs an explicit
+                  user approval record; it does NOT claim the strategy passed historical validation (it did not: that evidence is shown separately)
 
 Real-money execution is permanently prohibited: the broker adapter cannot be constructed for any non-paper host.
 """
@@ -13,8 +15,9 @@ from pathlib import Path
 from . import store
 from .brain import SAFETY_LOCKED
 
-MODES = {"A": "Historical research", "B": "Live shadow", "C": "Engineering paper test", "D": "Qualified autonomous paper trading"}
+MODES = {"A": "Historical research", "B": "Live shadow", "C": "Engineering paper test", "D": "Qualified autonomous paper trading", "P": "Pilot paper trading (Mesa week)"}
 ARM_PHRASE = "ARM ENGINEERING PAPER TEST"
+PILOT_PHRASE = "ARM PILOT PAPER TRADING"
 ENGINEERING_CAP = 2500.0
 RUN_META = Path(__file__).resolve().parent.parent / "data" / "master" / "_run_meta.json"
 
@@ -28,6 +31,10 @@ def set_mode(mode: str, actor="user", confirm: str = "") -> dict:
         raise ValueError("unknown mode")
     if mode == "C" and confirm != ARM_PHRASE:
         raise PermissionError(f"Mode C requires typing the confirmation phrase: {ARM_PHRASE}")
+    if mode == "P":
+        if confirm != PILOT_PHRASE:
+            raise PermissionError(f"Mode P requires typing the confirmation phrase: {PILOT_PHRASE}")
+        store.state_set("pilot_approval", {"approved_by": actor, "ts": store.now(), "scope": "Alpaca PAPER only, 2026-12-14..2026-12-18, QUALIFIED decisions, all safety limits"})
     if mode == "D":
         ok, why = validated_strategy_available()
         if not ok:
@@ -93,6 +100,16 @@ def may_submit(decision: dict, violations: list, config_version: int, notional: 
         if notional > ENGINEERING_CAP:
             reasons.append("engineering cap exceeded")
         return (not reasons), "engineering_test", reasons
+    if mode == "P":
+        from . import mktcal
+        if not store.state_get("pilot_approval"):
+            reasons.append("pilot paper trading has no recorded approval")
+        okw, whyw = mktcal.entry_allowed()
+        if not okw:
+            reasons.append(whyw)
+        if decision.get("status") != "QUALIFIED":
+            reasons.append(f"decision status is {decision.get('status')}, not QUALIFIED")
+        return (not reasons), "strategy_paper", reasons
     # mode D
     ok, why = validated_strategy_available()
     if not ok:

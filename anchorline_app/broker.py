@@ -7,6 +7,7 @@
  * Credentials are read from the environment server-side and never logged or returned.
 """
 import hashlib
+import json
 import os
 from typing import Optional
 from urllib.parse import urlparse
@@ -77,16 +78,41 @@ class AlpacaPaperBroker:
             return self._resolve_unknown(coid, f"transport error: {type(e).__name__}")
         if r.status_code in (200, 201):
             return self._record(coid, r.json())
+        if r.status_code == 422 and "client_order_id" in r.text:
+            return self._resolve_unknown(coid, "client_order_id already used at the broker (an earlier run sent it)")   # adopt that order; never create a second
         if 400 <= r.status_code < 500 and r.status_code not in (408, 429):
             store.ex("UPDATE orders SET status='REJECTED', updated_at=?, detail=? WHERE client_order_id=?", (store.now(), r.text[:300], coid))
             return {"client_order_id": coid, "status": "REJECTED", "detail": r.text[:300]}
         return self._resolve_unknown(coid, f"HTTP {r.status_code}")      # 5xx / 408 / 429: outcome unknown
 
+    def submit_sell(self, symbol: str, qty: float, coid: str, kind: str) -> dict:
+        """Market sell of an existing long position (day order). Idempotent on the client order id, like submit_buy."""
+        existing = store.q("SELECT * FROM orders WHERE client_order_id=?", (coid,))
+        if existing:
+            return {**existing[0], "duplicate_prevented": True}
+        body = {"symbol": symbol, "qty": str(int(qty)), "side": "sell", "type": "market", "time_in_force": "day", "client_order_id": coid}
+        store.ex("INSERT INTO orders(client_order_id,symbol,side,qty,kind,status,submitted_at,updated_at,detail) VALUES(?,?,?,?,?,?,?,?,?)",
+                 (coid, symbol, "sell", qty, kind, "PENDING_SUBMIT", store.now(), store.now(), "recorded before sending"))
+        try:
+            r = self._req("POST", "/v2/orders", json=body)
+        except (requests.Timeout, requests.ConnectionError) as e:
+            return self._resolve_unknown(coid, f"transport error: {type(e).__name__}")
+        if r.status_code in (200, 201):
+            return self._record(coid, r.json())
+        if r.status_code == 422 and "client_order_id" in r.text:
+            return self._resolve_unknown(coid, "client_order_id already used at the broker")
+        if 400 <= r.status_code < 500 and r.status_code not in (408, 429):
+            store.ex("UPDATE orders SET status='REJECTED', updated_at=?, detail=? WHERE client_order_id=?", (store.now(), r.text[:300], coid))
+            return {"client_order_id": coid, "status": "REJECTED", "detail": r.text[:300]}
+        return self._resolve_unknown(coid, f"HTTP {r.status_code}")
+
     def _record(self, coid, o):
         store.ex("UPDATE orders SET broker_order_id=?, status=?, updated_at=?, filled_qty=?, filled_avg_price=?, detail=? WHERE client_order_id=?",
                  (o.get("id"), o.get("status"), store.now(), float(o.get("filled_qty") or 0), float(o.get("filled_avg_price") or 0) if o.get("filled_avg_price") else None,
-                  "ok", coid))
-        return {"client_order_id": coid, "broker_order_id": o.get("id"), "status": o.get("status")}
+                  json.dumps({"broker_submitted_at": o.get("submitted_at"), "filled_at": o.get("filled_at"), "broker_status": o.get("status"),
+                              "order_type": o.get("type"), "tif": o.get("time_in_force")}), coid))
+        return {"client_order_id": coid, "broker_order_id": o.get("id"), "status": o.get("status"), "filled_qty": float(o.get("filled_qty") or 0),
+                "filled_avg_price": float(o["filled_avg_price"]) if o.get("filled_avg_price") else None, "filled_at": o.get("filled_at")}
 
     def _resolve_unknown(self, coid, why):
         """Look the order up by client id. Never re-submit."""
@@ -166,6 +192,39 @@ class MockBroker:
         store.ex("UPDATE orders SET broker_order_id=?, status=?, filled_qty=?, filled_avg_price=100.0 WHERE client_order_id=?", (f"mock-{coid}", status, filled, coid))
         self._pos[symbol] = self._pos.get(symbol, 0) + filled
         return {"client_order_id": coid, "broker_order_id": f"mock-{coid}", "status": status, "filled_qty": filled}
+
+    def submit_sell(self, symbol, qty, coid, kind):
+        existing = store.q("SELECT * FROM orders WHERE client_order_id=?", (coid,))
+        if existing:
+            return {**existing[0], "duplicate_prevented": True}
+        store.ex("INSERT INTO orders(client_order_id,symbol,side,qty,kind,status,submitted_at,updated_at,detail) VALUES(?,?,?,?,?,?,?,?,?)",
+                 (coid, symbol, "sell", qty, kind, "PENDING_SUBMIT", store.now(), store.now(), "recorded before sending"))
+        self.submit_calls += 1
+        if self.fail_mode == "sell_reject":
+            store.ex("UPDATE orders SET status='REJECTED' WHERE client_order_id=?", (coid,))
+            return {"client_order_id": coid, "status": "REJECTED"}
+        px = getattr(self, "sell_price", 101.0)
+        store.ex("UPDATE orders SET broker_order_id=?, status='filled', filled_qty=?, filled_avg_price=?, detail=? WHERE client_order_id=?",
+                 (f"mock-{coid}", qty, px, json.dumps({"filled_at": store.now()}), coid))
+        self._pos[symbol] = max(0, self._pos.get(symbol, 0) - qty)
+        return {"client_order_id": coid, "broker_order_id": f"mock-{coid}", "status": "filled", "filled_qty": qty, "filled_avg_price": px, "filled_at": store.now()}
+
+    def refresh_order(self, coid):
+        """Partial fills complete on refresh (the scripted 'partial' mode fills the rest later)."""
+        r = store.q("SELECT * FROM orders WHERE client_order_id=?", (coid,))
+        if not r:
+            return {"client_order_id": coid, "status": "NOT_FOUND_AT_BROKER"}
+        o = r[0]
+        if o["status"] == "partially_filled" and self.fail_mode == "partial":
+            store.ex("UPDATE orders SET status='filled', filled_qty=qty, detail=? WHERE client_order_id=?", (json.dumps({"filled_at": store.now()}), coid))
+            self._pos[o["symbol"]] = o["qty"]
+            o = store.q("SELECT * FROM orders WHERE client_order_id=?", (coid,))[0]
+        d = {}
+        try:
+            d = json.loads(o["detail"] or "{}")
+        except Exception:
+            pass
+        return {"client_order_id": coid, "broker_order_id": o["broker_order_id"], "status": o["status"], "filled_qty": o["filled_qty"], "filled_avg_price": o["filled_avg_price"], "filled_at": d.get("filled_at")}
 
     def positions(self):
         return [{"symbol": s, "qty": str(q)} for s, q in self._pos.items()]

@@ -51,6 +51,12 @@ def fetch_quote(sym):
             "data_age_s": age, "prev_close": pb.get("c"), "halted": False}
 
 
+def calendar_deadline(start: datetime, n: int) -> str:
+    """Exit-submission time from the local exchange calendar (see mktcal.sell_by): entry day counts as day 1 when entered before its close."""
+    from . import mktcal
+    return mktcal.sell_by(start, n).isoformat()
+
+
 def trading_days_after(start: datetime, n: int) -> str:
     """Close of the n-th trading day after `start`, using the Alpaca market calendar (holidays/half-days honoured)."""
     d0 = start.astimezone(timezone.utc).date()
@@ -63,22 +69,25 @@ def trading_days_after(start: datetime, n: int) -> str:
 
 # ------------------------------------------------------------------ worker
 class Worker:
-    def __init__(self, universe, news_fn=fetch_news, quote_fn=fetch_quote, deadline_fn=trading_days_after, broker=None, clock=None, advisor=None, trading_open=None):
+    def __init__(self, universe, news_fn=fetch_news, quote_fn=fetch_quote, deadline_fn=calendar_deadline, broker=None, clock=None, advisor=None, trading_open=None, after_broker=None):
         self.universe, self.news_fn, self.quote_fn, self.deadline_fn, self.broker = list(universe), news_fn, quote_fn, deadline_fn, broker
         self.advisor = advisor  # callable(journey)->dict, advisory only (see gemini_advisor)
         self.clock = clock or (lambda: datetime.now(timezone.utc))
         self.trading_open = trading_open   # None = always (local worker); the cloud poller passes the exchange-calendar gate so news ingestion never depends on it
+        self.after_broker = after_broker   # cloud runner: push orders/positions right after any broker call so a killed run cannot lose them
+        self.state_verified = True
         self.lease = None  # set by main() so unit tests and local one-off use never need Supabase
 
     # ---- portfolio view from local positions
     def portfolio(self) -> safety.Portfolio:
-        rows = store.q("SELECT * FROM positions WHERE status='open' AND kind IN ('shadow','engineering_test','strategy_paper')")
+        rows = store.q("SELECT * FROM positions WHERE status IN ('open','closing','pending_entry') AND kind IN ('shadow','engineering_test','strategy_paper')")
         uni = decision.DATA.universe().set_index("symbol")
-        pos = []
+        pos, pend = [], []
         for r in rows:
             val = (r["last_price"] or r["entry_price"]) * r["qty"]
             sector = uni.loc[r["symbol"], "sector"] if r["symbol"] in uni.index else "?"
-            pos.append({"symbol": r["symbol"], "sector": sector, "value": val, "stop_pct": 1 - r["stop_price"] / r["entry_price"]})
+            item = {"symbol": r["symbol"], "sector": sector, "value": val, "stop_pct": 1 - r["stop_price"] / r["entry_price"]}
+            (pend if r["status"] == "pending_entry" else pos).append(item)   # pending buys count against cash and the 10% cap before they fill
         start = safety.SAFETY_LOCKED["starting_capital"]
         realised = sum(r["pnl"] or 0 for r in store.q("SELECT pnl FROM positions WHERE status='closed' AND kind!='engineering_test'"))
         eq = start + realised
@@ -87,8 +96,8 @@ class Worker:
         if day0["date"] != today:
             day0 = {"date": today, "equity": eq}
             store.state_set("day_start_equity", day0)
-        return safety.Portfolio(equity=eq, cash=eq - sum(p["value"] for p in pos), day_start_equity=day0["equity"], positions=pos,
-                                kill_switch=execution.kill_switch_on())
+        return safety.Portfolio(equity=eq, cash=eq - sum(p["value"] for p in pos), day_start_equity=day0["equity"], positions=pos, pending=pend,
+                                kill_switch=execution.kill_switch_on(), state_verified=self.state_verified)
 
     # ---- ingestion
     def poll_news(self) -> int:
@@ -156,36 +165,109 @@ class Worker:
                   s1.get("classification_confidence"), s1.get("news_score"), j.get("final_stage"), j["status"], s1.get("decision"),
                   j.get("config_version"), json.dumps(j, default=str)))
 
-    # ---- action: shadow position always (modes B/C/D); broker order only via the choke point
+    # ---- action: shadow position in mode B; broker (Alpaca PAPER) order only via the execution choke point in modes C/D/P
+    POS_COLS = "event_id,symbol,mode,kind,status,qty,entry_price,entry_time,target_price,stop_price,deadline,last_price,last_price_time,client_order_id"
+
+    def _broker_event(self):
+        if self.after_broker:
+            try:
+                self.after_broker()
+            except Exception as e:       # a failed checkpoint push must never hide the broker action that already happened
+                store.log_error("checkpoint_push", type(e).__name__)
+
     def act(self, j, market, port, cfg):
         s4 = j["stage4"]
         qty, px = s4["sizing"]["shares"], market["price"]
         if qty <= 0:
             return
-        deadline = self.deadline_fn(self.clock(), safety.SAFETY_LOCKED["max_hold_trading_days"])
+        mode = execution.get_mode()
         notional = qty * px
         allowed, kind, reasons = execution.may_submit(j, s4["safety_violations"], j["config_version"], notional)
-        j["execution"] = {"mode": execution.get_mode(), "allowed": allowed, "reasons": reasons}
-        coid = None
+        j["execution"] = {"mode": mode, "allowed": allowed, "reasons": reasons}
+        now = self.clock()
         if allowed and self.broker is not None:
+            coid = client_order_id(kind, j["event_id"], j["symbol"], "buy")
             try:
-                coid = client_order_id(kind, j["event_id"], j["symbol"], "buy")
-                self.broker.submit_buy(j["symbol"], qty, coid, kind)  # no blind retry inside; unknown state is reconciled
-                store.ex("INSERT OR IGNORE INTO positions(event_id,symbol,mode,kind,status,qty,entry_price,entry_time,target_price,stop_price,deadline,last_price,last_price_time,client_order_id)"
-                         " VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)", (j["event_id"], j["symbol"], execution.get_mode(), kind, "open", qty, px, store.now(),
-                                                                 s4["target_price"], s4["stop_price"], deadline, px, store.now(), coid))
+                res = self.broker.submit_buy(j["symbol"], qty, coid, kind)  # idempotent; an unknown state is looked up, never re-sent
+                st = str(res.get("status") or "")
+                j["execution"].update({"client_order_id": coid, "order_status": st, "broker_order_id": res.get("broker_order_id")})
+                if st.upper() not in ("REJECTED", "CANCELED", "CANCELLED", "EXPIRED"):
+                    store.ex("INSERT OR IGNORE INTO positions(%s) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)" % self.POS_COLS,
+                             (j["event_id"], j["symbol"], mode, kind, "pending_entry", qty, px, store.now(), s4["target_price"], s4["stop_price"], None, px, store.now(), coid))
+                    store.ex("UPDATE positions SET broker_order_id=? WHERE client_order_id=?", (res.get("broker_order_id"), coid))
             except Exception as e:
                 store.log_error("broker", type(e).__name__)
                 j["execution"]["error"] = type(e).__name__
-        else:
-            store.ex("INSERT OR IGNORE INTO positions(event_id,symbol,mode,kind,status,qty,entry_price,entry_time,target_price,stop_price,deadline,last_price,last_price_time,client_order_id)"
-                     " VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)", (j["event_id"], j["symbol"], execution.get_mode(), "shadow", "open", qty, px, store.now(),
-                                                             s4["target_price"], s4["stop_price"], deadline, px, store.now(), f"shadow-{j['event_id']}"))
+            self._broker_event()
+            self.sync_orders()
+        elif mode == "B":
+            deadline = self.deadline_fn(now, safety.SAFETY_LOCKED["max_hold_trading_days"])
+            store.ex("INSERT OR IGNORE INTO positions(%s) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)" % self.POS_COLS,
+                     (j["event_id"], j["symbol"], mode, "shadow", "open", qty, px, store.now(), s4["target_price"], s4["stop_price"], deadline, px, store.now(), f"shadow-{j['event_id']}"))
         store.ex("UPDATE news_events SET journey=? WHERE event_id=?", (json.dumps(j, default=str), j["event_id"]))
+
+    # ---- broker order lifecycle: entries become positions only when Alpaca confirms a fill; exits close only on a confirmed sell fill
+    def _exit_coid(self, p):
+        """Deterministic sell id per attempt: <entry id>-S<k>. A terminal unfilled earlier attempt moves on to k+1; anything else is reused (never a second live sell)."""
+        for k in range(1, 6):
+            c = f"{p['client_order_id']}-S{k}"
+            r = store.q("SELECT status, filled_qty FROM orders WHERE client_order_id=?", (c,))
+            if not r:
+                return c, False
+            if str(r[0]["status"]).lower() in ("rejected", "canceled", "cancelled", "expired") and not (r[0]["filled_qty"] or 0):
+                continue
+            return c, True
+        return None, True
+
+    def sync_orders(self) -> int:
+        if self.broker is None:
+            return 0
+        changed = 0
+        for p in store.q("SELECT * FROM positions WHERE kind!='shadow' AND status IN ('pending_entry','closing')"):
+            if p["status"] == "pending_entry":
+                coid = p["client_order_id"]
+            else:
+                coid, _ = self._exit_coid({**dict(p)})
+                k = 1
+                while True:        # the live (latest) sell attempt
+                    c = f"{p['client_order_id']}-S{k}"
+                    if not store.q("SELECT 1 FROM orders WHERE client_order_id=?", (c,)):
+                        break
+                    coid, k = c, k + 1
+            try:
+                o = self.broker.refresh_order(coid)
+            except Exception as e:
+                store.log_error("broker_refresh", type(e).__name__)
+                continue
+            st, fq, fp = str(o.get("status") or "").lower(), float(o.get("filled_qty") or 0), o.get("filled_avg_price")
+            fat = o.get("filled_at") or store.now()
+            terminal = st in ("filled", "canceled", "cancelled", "expired", "rejected", "done_for_day")
+            if p["status"] == "pending_entry":
+                if st == "filled" or (terminal and fq > 0):
+                    store.ex("UPDATE positions SET status='open', qty=?, entry_price=?, entry_time=?, last_price=?, last_price_time=?, deadline=?, broker_order_id=? WHERE id=?",
+                             (fq, fp or p["entry_price"], fat, fp or p["entry_price"], store.now(), self.deadline_fn(datetime.fromisoformat(str(fat).replace("Z", "+00:00")), safety.SAFETY_LOCKED["max_hold_trading_days"]),
+                              o.get("broker_order_id"), p["id"]))
+                    changed += 1
+                elif terminal:      # rejected / cancelled / expired with nothing filled: not a trade
+                    store.ex("UPDATE positions SET status='cancelled', exit_reason=? WHERE id=?", (f"entry order {st} with no fill", p["id"]))
+                    changed += 1
+            else:
+                if st == "filled" or (terminal and fq >= (p["qty"] or 0) > 0):
+                    px = fp or p["last_price"]
+                    store.ex("UPDATE positions SET status='closed', exit_price=?, exit_time=?, pnl=? WHERE id=?", (px, fat, (px - p["entry_price"]) * p["qty"], p["id"]))
+                    changed += 1
+                elif terminal and fq > 0:       # partial sell then the day order ended: the rest stays open and is sold again
+                    store.ex("UPDATE positions SET status='open', qty=? WHERE id=?", (p["qty"] - fq, p["id"]))
+                    changed += 1
+                elif terminal:                  # sell not filled: back to open, a new attempt is made on the next pass
+                    store.ex("UPDATE positions SET status='open' WHERE id=?", (p["id"],))
+                    changed += 1
+        return changed
 
     # ---- exits (deterministic; never LLM-driven)
     def manage_exits(self) -> int:
         closed = 0
+        self.sync_orders()
         now = self.clock()
         for p in store.q("SELECT * FROM positions WHERE status='open'"):
             try:
@@ -208,15 +290,29 @@ class Worker:
                 continue
             if m is None and reason != "max_hold_3_trading_days":
                 continue
-            if p["kind"] != "shadow" and self.broker is not None:
+            if p["kind"] != "shadow":
+                if self.broker is None:
+                    continue
+                if self.trading_open is not None and not self.trading_open():
+                    continue                     # exits are sent only in the session; the position stays open and the overdue flag shows on the dashboard
+                coid, exists = self._exit_coid({**dict(p)})
+                if coid is None:
+                    store.log_error("broker", "exit_attempts_exhausted")
+                    continue
                 try:
-                    self.broker.close_position(p["symbol"])
+                    res = self.broker.submit_sell(p["symbol"], p["qty"], coid, p["kind"])
+                    store.ex("UPDATE positions SET status='closing', exit_reason=? WHERE id=?", (reason, p["id"]))
+                    if str(res.get("status") or "").upper() == "REJECTED":
+                        store.ex("UPDATE positions SET status='open' WHERE id=?", (p["id"],))
                 except Exception as e:
                     store.log_error("broker", type(e).__name__)
-                    continue
+                    store.ex("UPDATE positions SET status='closing', exit_reason=? WHERE id=?", (reason, p["id"]))   # unknown: look it up next pass, never re-send
+                self._broker_event()
+                continue
             pnl = (px - p["entry_price"]) * p["qty"]
             store.ex("UPDATE positions SET status='closed', exit_price=?, exit_time=?, exit_reason=?, pnl=? WHERE id=?", (px, store.now(), reason, pnl, p["id"]))
             closed += 1
+        closed += self.sync_orders()
         return closed
 
     def check_kill_switch(self):
@@ -235,7 +331,7 @@ class Worker:
         c = self.manage_exits()
         why = self.check_kill_switch()
         rec = None
-        if self.broker is not None and execution.get_mode() in ("C", "D"):
+        if self.broker is not None and execution.get_mode() in ("C", "D", "P"):
             try:
                 rec = self.broker.reconcile([dict(r) for r in store.q("SELECT * FROM positions WHERE status='open' AND kind!='shadow'")])
                 if rec and not rec.get("ok"):
@@ -287,7 +383,7 @@ def main():
     brain.ensure_initialised()
     uni = list(decision.DATA.universe().symbol)
     br = None
-    if execution.get_mode() in ("C", "D"):
+    if execution.get_mode() in ("C", "D", "P"):
         br = B.AlpacaPaperBroker()
         br.verify_account()
     from . import gemini_advisor

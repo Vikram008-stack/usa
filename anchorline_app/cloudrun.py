@@ -135,6 +135,29 @@ def main(argv=None) -> int:
         return 1
 
 
+
+def broker_checks(broker, wk):
+    """Paper-account checks before trading: endpoint, account status, balance vs the assigned $100,000 ledger, positions/orders vs our records."""
+    from . import safety, store
+    acct = broker.verify_account()
+    start = safety.SAFETY_LOCKED["starting_capital"]
+    realised = sum(r["pnl"] or 0 for r in store.q("SELECT pnl FROM positions WHERE status='closed' AND kind!='engineering_test'"))
+    ledger = start + realised
+    store.state_set("account_reconcile", {"ts": store.now(), "broker_equity": acct["equity"], "broker_cash": acct["cash"], "ledger_equity": ledger, "assigned_start": start,
+                                          "difference": round(acct["equity"] - ledger, 2), "flag": abs(acct["equity"] - ledger) > max(1.0, 0.001 * start),
+                                          "account_suffix": acct["account_suffix"], "paper_endpoint": acct["paper_endpoint"], "status": acct["status"]})
+    live = [dict(r) for r in store.q("SELECT * FROM positions WHERE kind!='shadow' AND status IN ('open','closing')")]
+    bp = {p["symbol"]: float(p["qty"]) for p in broker.positions()}
+    ours = {p["symbol"]: float(p["qty"]) for p in live}
+    diffs = [{"symbol": sy, "broker_qty": bp.get(sy, 0), "local_qty": ours.get(sy, 0)} for sy in sorted(ours) if abs(bp.get(sy, 0) - ours[sy]) > 1e-9]
+    foreign = sorted(sy for sy in bp if sy not in ours)
+    unknown = [r["client_order_id"] for r in store.q("SELECT client_order_id FROM orders WHERE status IN ('UNKNOWN','PENDING_SUBMIT')")]
+    ok = acct["ok"] and not diffs and not unknown
+    store.state_set("broker_reconcile", {"ts": store.now(), "ok": ok, "position_differences": diffs, "foreign_positions": foreign, "unknown_orders": unknown})
+    wk.state_verified = ok          # a mismatch blocks NEW buys (exits still run)
+    return ok
+
+
 def _poll(rid, w) -> int:
     from . import store
     t0, run_start = time.time(), store.now()
@@ -166,22 +189,34 @@ def _poll(rid, w) -> int:
                 if not have.get(d.isoformat()):
                     a = datetime(d.year, d.month, d.day, tzinfo=ist)
                     hydrate.hydrate_events_for_day(pgc, a.astimezone(timezone.utc).isoformat(), (a + timedelta(days=1)).astimezone(timezone.utc).isoformat())
-    if execution.get_mode() != "B":
-        print("scheduled runner supports Live Shadow (mode B) only", flush=True)
+    mode = execution.get_mode()
+    if mode not in ("B", "P"):
+        print("scheduled runner supports Live Shadow (B) and Pilot paper trading (P) only", flush=True)
         return 3
     brain.ensure_initialised()
     uni = list(decision.DATA.universe().symbol)
     from . import gemini_advisor
-    wk = worker.Worker(uni, advisor=gemini_advisor.advise if gemini_advisor.enabled() else None, trading_open=lambda: mktcal.windows()["trading"])
+    broker, push_orders = None, None
+    if mode == "P":
+        from .broker import AlpacaPaperBroker
+        broker = AlpacaPaperBroker()        # refuses any host except the Alpaca PAPER endpoint
+
+        def push_orders():                  # checkpoint: orders + positions reach Supabase immediately after any broker call
+            cloud_sync.push_all(connect=pg.connect, delta={t: None for t in cloud_sync.TABLES if t not in ("orders", "positions")})
+    wk = worker.Worker(uni, advisor=gemini_advisor.advise if gemini_advisor.enabled() else None, trading_open=lambda: mktcal.windows()["trading"],
+                       broker=broker, after_broker=push_orders)
+    if broker is not None:
+        broker_checks(broker, wk)
+    c = wk.manage_exits()                   # exits and fills first: a slow news batch can never delay a sell
     n = wk.poll_news()
     t_p = round(time.time() - t0, 1)
-    c = wk.manage_exits()
+    c += wk.manage_exits()
     why = wk.check_kill_switch()
     made = daily_report.maybe_run(force=True)
     try:
         res = cloud_sync.push_all(connect=pg.connect, delta=hydrate.delta(run_start, base))
         store.state_set("last_sync", {"ts": store.now(), "ok": True, "rows": sum(res.values())})
-        store.state_set("last_cloud_run", {"ts": store.now(), "run_id": os.getenv("POLL_ID") or os.getenv("GITHUB_RUN_ID"), "ok": True, "new_events": n, "mode": "B"})
+        store.state_set("last_cloud_run", {"ts": store.now(), "run_id": os.getenv("POLL_ID") or os.getenv("GITHUB_RUN_ID"), "ok": True, "new_events": n, "mode": mode})
         wk.write_heartbeat(n, c, why)
         res2 = cloud_sync.push_all(connect=pg.connect, delta={t: None for t in cloud_sync.TABLES if t not in ("engine_state", "worker_heartbeat")})
     except Exception as e:
