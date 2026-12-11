@@ -300,7 +300,9 @@ def feed(request: Request, scope: str = "session", date: str = None, group: str 
             continue
         j = json.loads(jr.get(e["event_id"]) or "{}")
         items.append({"event_id": e["event_id"], "time": both(e["received_at"]), "symbol": e["symbol"], "headline": e["headline"], "decision": {"Bought": "Bought", "Sold": "Bought and sold", "Watching": "Watching", "Skipped": "Skipped", "Order failed": "Order failed", "Test": "Controlled test"}[g],
-                      "group": g, "reason": decisive_reason(e, j), "broker": txt, "source": e["source"], "url": None})
+                      "group": g, "reason": decisive_reason(e, j), "broker": txt, "source": e["source"], "url": None,
+                      "score": (j.get("stage1") or {}).get("news_score"), "category": (j.get("stage1") or {}).get("subcategory") or (j.get("stage1") or {}).get("category"),
+                      "stage": str(e.get("stage") or ""), "status": e.get("status")})
     return J({"scope_label": label, "counts": counts, "items": items[:limit], "truncated": len(items) > limit,
               "funnel": views.stage_counts(scope, date)[0], "sources": "news record (headline, source, time) · decision log (decision, reason) · Alpaca paper (broker status)"})
 

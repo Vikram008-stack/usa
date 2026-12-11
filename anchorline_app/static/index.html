@@ -480,13 +480,34 @@ async today(){const t=await api("v2/today"),pf=t.portfolio;let sp={items:[]};try
  N.spotHTML(sp)+`<div class="card" style="margin-bottom:16px"><h3>Portfolio value over time</h3>${valueChart(t.chart)}</div>`+
  `<div class="card"><h3>Activity today (from news records, decision logs and Alpaca paper)</h3>${t.feed.length?`<div class="scroll"><table><tr><th>Time (IST · ET)</th><th>What</th><th>Outcome</th></tr>${t.feed.slice().reverse().map(f=>`<tr><td>${tt(f.ts)}</td><td><a href="${f.link}">${esc(f.text)}</a></td><td>${esc(f.outcome)}</td></tr>`).join("")}</table></div>`:none("No events reached analysis today.")}</div><p class="m" style="margin-top:12px"><a href="#system">View system health</a></p>`;N.spotRun()},
 async news(){const{arg,Q}=hashParts();if(arg)return N.newsDetail(decodeURIComponent(arg));
- const q={scope:Q.get("scope")||"session",date:Q.get("date")||"",group:Q.get("group")||"",at:Q.get("at")||"",bucket:Q.get("bucket")||"",q:Q.get("q")||""};
- const f=await api("v2/feed?"+qs(q)),c=f.counts;
- const fl=["Bought","Sold","Watching","Skipped","Order failed"].concat(c.Test?["Test"]:[]).map(g=>`<a class="chip ${q.group===g?"ok":""}" href="#news?${qs({...q,group:g})}">${g} ${c[g]}</a>`).join(" ");
+ const q={scope:Q.get("scope")||"session",date:Q.get("date")||"",at:Q.get("at")||"",bucket:Q.get("bucket")||"",q:Q.get("q")||""};
+ const f=await api("v2/feed?"+qs(q)+"&limit=1000"),c=f.counts,all=f.items;
  const fun=f.funnel.map(r=>`<tr><td><b>${r.stage} · ${esc(r.name)}</b></td>${["reached","passed","watchlist","stopped"].map(b=>`<td><a class="cnt ${r[b]?"":"z"}" href="#news?${qs({...q,at:r.stage,bucket:b})}">${r[b]}</a></td>`).join("")}</tr>`).join("");
- main.innerHTML=hd("News & Orders","Show me why we bought, watched or skipped.")+`<div class="card" style="margin-bottom:16px"><h3>${esc(f.scope_label)} — filters</h3><div class="row" style="flex-wrap:wrap;gap:8px"><a class="chip" href="#news?${qs({scope:q.scope,date:q.date})}">All</a> ${fl}</div></div>`+
+ const uniq=k=>[...new Set(all.map(x=>x[k]).filter(Boolean))].sort(),opt=a=>`<option value="">All</option>`+a.map(v=>`<option>${esc(v)}</option>`).join("");
+ const hrs=[["","Any time"],["1","Last hour"],["3","Last 3 hours"],["6","Last 6 hours"],["24","Last 24 hours"]];
+ main.innerHTML=hd("News & Orders","Show me why we bought, watched or skipped.")+
+ `<div class="card" style="margin-bottom:16px"><h3>Filters <span class="m" id="fcount"></span></h3>
+  <div class="row" style="flex-wrap:wrap;gap:8px;margin-bottom:12px" id="fchips">${["Bought","Sold","Watching","Skipped","Order failed"].concat(c.Test?["Test"]:[]).map(g=>`<button class="chip" data-g="${g}">${g} ${c[g]}</button>`).join("")}<button class="chip ok" data-g="">All ${all.length}</button></div>
+  <div class="flt" style="display:flex;flex-wrap:wrap;gap:12px;align-items:end">
+   <label>Search<input id="f_q" placeholder="headline, ticker, reason" style="min-width:210px"></label>
+   <label>Company<select id="f_sym">${opt(uniq("symbol"))}</select></label>
+   <label>Category<select id="f_cat">${opt(uniq("category"))}</select></label>
+   <label>Source<select id="f_src">${opt(uniq("source"))}</select></label>
+   <label>Reached stage<select id="f_stg">${opt(uniq("stage"))}</select></label>
+   <label>Min news score<select id="f_sc"><option value="">Any</option>${[50,65,70,80,90].map(v=>`<option>${v}</option>`).join("")}</select></label>
+   <label>Time<select id="f_t">${hrs.map(([v,t])=>`<option value="${v}">${t}</option>`).join("")}</select></label>
+   <label>Sort<select id="f_s"><option value="t">Newest first</option><option value="s">Highest score</option><option value="c">Company A–Z</option></select></label>
+   <button class="btn" id="f_x">Clear</button></div></div>`+
  `<div class="card" style="margin-bottom:16px"><h3>News funnel (click any number)</h3><div class="scroll"><table><tr><th>Stage</th><th>Reached</th><th>Passed</th><th>Watchlist</th><th>Stopped</th></tr>${fun}</table></div></div>`+
- `<div class="card"><h3>${f.items.length} event${f.items.length!==1?"s":""}</h3>${f.items.length?`<div class="scroll"><table><tr><th>Time (IST)</th><th>Company</th><th>Headline</th><th>Decision</th><th>Why</th><th>Broker status</th></tr>${f.items.map(r=>`<tr onclick="location.hash='#news/${encodeURIComponent(r.event_id)}'" style="cursor:pointer"><td>${tt(r.time)}</td><td><b>${esc(r.symbol)}</b></td><td>${esc(r.headline)}</td><td>${chipc(r.decision,GRP[r.decision]||"")}</td><td>${esc(r.reason)}</td><td>${esc(r.broker)}</td></tr>`).join("")}</table></div>`:none("No events match this filter.")}<p class="m">${esc(f.sources)}</p></div>`},
+ `<div class="card"><h3 id="evh"></h3><div id="evl" class="scroll" style="max-height:70vh"></div><p class="m">${esc(f.sources)}</p></div>`;
+ let G="";const g=id=>$("#"+id).value,draw=()=>{const qq=g("f_q").toLowerCase(),now=Date.now(),hh=+g("f_t")||0,ms=+g("f_sc")||0;
+  let r=all.filter(x=>(!G||x.group===G)&&(!g("f_sym")||x.symbol===g("f_sym"))&&(!g("f_cat")||x.category===g("f_cat"))&&(!g("f_src")||x.source===g("f_src"))&&(!g("f_stg")||x.stage===g("f_stg"))&&(!ms||(x.score||0)>=ms)&&(!hh||now-new Date(x.time.utc)<=hh*36e5)&&(!qq||(x.headline+" "+x.symbol+" "+x.reason).toLowerCase().includes(qq)));
+  const so=g("f_s");r.sort((a,b)=>so==="s"?(b.score||0)-(a.score||0):so==="c"?a.symbol.localeCompare(b.symbol):new Date(b.time.utc)-new Date(a.time.utc));
+  $("#evh").textContent=r.length+" of "+all.length+" events";$("#fcount").textContent=r.length!==all.length?"· "+r.length+" shown":"";
+  $("#evl").innerHTML=r.length?`<table><tr><th>Time (IST)</th><th>Company</th><th>Headline</th><th>Score</th><th>Decision</th><th>Why</th><th>Broker status</th></tr>${r.map(x=>`<tr onclick="location.hash='#news/${encodeURIComponent(x.event_id)}'" style="cursor:pointer"><td>${tt(x.time)}</td><td><b>${esc(x.symbol)}</b></td><td>${esc(x.headline)}<br><span class="m">${esc(x.category||"")} · ${esc(x.source||"")}</span></td><td>${x.score==null?"—":Math.round(x.score)}</td><td>${chipc(x.decision,GRP[x.decision]||"")}</td><td>${esc(x.reason)}</td><td>${esc(x.broker)}</td></tr>`).join("")}</table>`:none("No events match these filters.")};
+ document.querySelectorAll("#fchips .chip").forEach(b=>b.onclick=()=>{G=b.dataset.g;document.querySelectorAll("#fchips .chip").forEach(x=>x.classList.toggle("ok",x===b));draw()});
+ ["f_q","f_sym","f_cat","f_src","f_stg","f_sc","f_t","f_s"].forEach(i=>{$("#"+i).oninput=draw;$("#"+i).onchange=draw});
+ $("#f_x").onclick=()=>{["f_q","f_sym","f_cat","f_src","f_stg","f_sc","f_t"].forEach(i=>$("#"+i).value="");$("#f_s").value="t";G="";document.querySelectorAll("#fchips .chip").forEach(x=>x.classList.toggle("ok",x.dataset.g===""));draw()};draw()},
 async newsDetail(id){const t=await api("v2/trade/"+encodeURIComponent(id)),e=t.event,tl=t.timeline;
  const steps=t.lifecycle.map(s=>`<div class="row"><span>${s.done?"✓":"○"} <b>${esc(s.step)}</b></span><span>${esc(s.detail)}</span></div>`).join("");
  const ord=t.orders.length?`<div class="scroll"><table><tr><th>Side</th><th>Stage</th><th>Quantity</th><th>Price</th><th>Time (IST · ET)</th><th>Order ID</th><th>Record</th></tr>${t.orders.map(o=>`<tr><td>${esc(o.side)}</td><td>${esc(o.stage)}</td><td>${o.filled_qty?n(o.filled_qty,0)+" of ":""}${n(o.qty,0)}</td><td>${o.price?dol(o.price,2):"—"}</td><td>${tt(o.filled_at||o.submitted_at)}</td><td>${esc(o.broker_order_id||"—")}</td><td>${esc(o.label)}${o.confirmed_by_broker?" · broker-confirmed":""}</td></tr>`).join("")}</table></div>`:none("No order exists for this event.");
