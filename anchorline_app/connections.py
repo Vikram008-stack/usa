@@ -154,6 +154,57 @@ def check_email_in():
     return {"status": "Connected" if typ == "OK" else "Check failed", "reason": "inbox opened read-only (an empty inbox is still connected)"}
 
 
+def _get(url, params=None, headers=None):
+    import requests
+    try:
+        r = requests.get(url, params=params, headers=headers, timeout=20)
+    except Exception as e:
+        return None, type(e).__name__
+    return r, None
+
+
+def _verdict(r, err, ok_when):
+    if err:
+        return {"status": "Check failed", "reason": f"could not reach the service ({err})"}
+    if r.status_code == 429:
+        return {"status": "Rate limited", "reason": "HTTP 429"}
+    if r.status_code in (401, 403):
+        return {"status": "Check failed", "reason": f"HTTP {r.status_code} (key or identity rejected)"}
+    try:
+        good = r.status_code == 200 and ok_when(r)
+    except Exception:
+        good = False
+    return {"status": "Connected" if good else "Check failed", "reason": f"HTTP {r.status_code}" + ("" if good else " (unexpected reply)")}
+
+
+def check_edgar():
+    ua = os.getenv("SEC_USER_AGENT")
+    if not ua:
+        return {"status": "Not configured", "reason": "no SEC_USER_AGENT set (optional)"}
+    r, e = _get("https://data.sec.gov/submissions/CIK0000320193.json", headers={"User-Agent": ua})
+    return _verdict(r, e, lambda r: bool(r.json().get("filings")))
+
+
+def check_alphavantage():
+    k = os.getenv("ALPHAVANTAGE_API_KEY")
+    if not k:
+        return {"status": "Not configured", "reason": "no key set (optional)"}
+    r, e = _get("https://www.alphavantage.co/query", {"function": "EARNINGS", "symbol": "IBM", "apikey": k})
+    if r is not None and r.status_code == 200:
+        j = r.json()
+        if "Note" in j or "Information" in j:
+            return {"status": "Rate limited", "reason": "free-tier daily limit reached or key restricted"}
+    return _verdict(r, e, lambda r: "quarterlyEarnings" in r.json())
+
+
+def check_fred():
+    k = os.getenv("FRED_API_KEY")
+    if not k:
+        return {"status": "Not configured", "reason": "no key set (optional)"}
+    r, e = _get("https://api.stlouisfed.org/fred/series", {"series_id": "DGS10", "api_key": k, "file_type": "json"})
+    return _verdict(r, e, lambda r: bool(r.json().get("seriess")))
+
+
 def optional_key(env_names, note):
     if any(os.getenv(n) for n in env_names):
         return {"status": "Unverified", "reason": note}
@@ -168,9 +219,9 @@ def run_checks(connect=None, only=None, previous=None) -> dict:
         "alpaca_news": check_alpaca_news, "alpaca_data": check_alpaca_data, "alpaca_paper": check_alpaca_paper,
         "supabase_db": (lambda: check_supabase_db(connect)) if connect else None,
         "email_out": check_email_out, "email_in": check_email_in, "gemini": check_gemini,
-        "edgar": lambda: optional_key(("SEC_USER_AGENT",), "used only when the research pack is rebuilt; not called automatically"),
-        "alphavantage": lambda: optional_key(("ALPHAVANTAGE_API_KEY",), "used only when the research pack is rebuilt; not called automatically"),
-        "fred": lambda: optional_key(("FRED_API_KEY",), "used only when the research pack is rebuilt; not called automatically"),
+        "edgar": check_edgar,
+        "alphavantage": check_alphavantage,
+        "fred": check_fred,
     }
     out = dict(prev)
     for cap, fn in fns.items():
