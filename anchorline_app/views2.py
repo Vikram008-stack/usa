@@ -471,3 +471,60 @@ def connections_check(request: Request):
     except Exception as e:
         note = "Could not reach the worker: " + type(e).__name__
     return J({"reused": False, "note": note, **connections_state()})
+
+
+# ---------------------------------------------------------------- spotlight: top news with a photo
+_IMG_CACHE: dict = {}
+
+
+def _og_image(url):
+    """The article's own preview picture (og:image / twitter:image). Read-only fetch, short timeout, cached; None when the page has none."""
+    import re
+    import urllib.request
+    if not url or not url.startswith("http"):
+        return None
+    if url in _IMG_CACHE:
+        return _IMG_CACHE[url]
+    img = None
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (compatible; AnchorlinePreview/1.0)"})
+        html = urllib.request.urlopen(req, timeout=3).read(250000).decode("utf-8", "ignore")
+        for pat in (r'property=["\']og:image["\'][^>]*content=["\']([^"\']+)', r'content=["\']([^"\']+)["\'][^>]*property=["\']og:image', r'name=["\']twitter:image["\'][^>]*content=["\']([^"\']+)'):
+            m = re.search(pat, html, re.I)
+            if m and m.group(1).startswith("http"):
+                img = m.group(1).replace("&amp;", "&")
+                break
+    except Exception:
+        img = None
+    _IMG_CACHE[url] = img
+    return img
+
+
+@router.get("/spotlight")
+def spotlight(request: Request):
+    from concurrent.futures import ThreadPoolExecutor
+    evs, label = views.load_events("session", None)
+    pos = {}
+    for p in _all_positions(("shadow", "strategy_paper", "engineering_test")):
+        pos.setdefault(p["event_id"], []).append(p)
+    jr = {r["event_id"]: r for r in rows("SELECT event_id, journey, url, news_score FROM news_events")}
+    ranked = sorted(evs, key=lambda e: (-(1 if e["status"] in ("QUALIFIED", "WATCHLIST") else 0), -(jr.get(e["event_id"], {}).get("news_score") or 0)))
+    pick, seen = [], set()
+    for e in ranked:
+        if e["symbol"] in seen:
+            continue
+        seen.add(e["symbol"])
+        pick.append(e)
+        if len(pick) == 5:
+            break
+    def one(e):
+        r = jr.get(e["event_id"], {})
+        j = json.loads(r.get("journey") or "{}")
+        g, txt = broker_status(e, pos, set())
+        st1 = j.get("stage1") or {}
+        return {"event_id": e["event_id"], "symbol": e["symbol"], "headline": e["headline"], "source": e["source"], "time": both(e["received_at"]),
+                "score": r.get("news_score"), "category": st1.get("subcategory") or st1.get("category"), "decision": g, "reason": decisive_reason(e, j),
+                "url": r.get("url"), "image": _og_image(r.get("url"))}
+    with ThreadPoolExecutor(5) as ex:
+        items = list(ex.map(one, pick))
+    return J({"label": label, "items": items, "note": "Pictures are each article's own preview image where the publisher provides one; otherwise a ticker card. Ranking: shortlisted first, then highest news score, one per company."})
