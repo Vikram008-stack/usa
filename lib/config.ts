@@ -10,7 +10,8 @@ export const FIXED = {
   get LAST_DAY(): string | null { return parseLastDay(); },
   MIN_CASH_BUFFER_PCT: 0.05,
   MIN_PRICE: 5,
-  NEWS_MAX_AGE_HOURS: 18,
+  NEWS_MAX_AGE_HOURS: 24,      // intake window (V2); V1 buy path still applies V1_MAX_AGE_HOURS
+  V1_MAX_AGE_HOURS: 18,
   KARTHIK: "squad_1@pg27.mesaschool.co",
 };
 

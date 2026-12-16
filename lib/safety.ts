@@ -43,7 +43,8 @@ export function dataBlock(label: string, text: string) {
 
 /** The quote must literally appear in the article (whitespace/case-normalised). */
 export function quoteInText(quote: string, text: string): boolean {
-  const n = (s: string) => s.toLowerCase().replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/\s+/g, " ").trim();
+  // Normalise case, quote styles, dashes, punctuation and whitespace only; the words must still match exactly, in order.
+  const n = (s: string) => s.toLowerCase().replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[–—]/g, "-").replace(/[^a-z0-9$%. ]+/g, " ").replace(/\s+/g, " ").trim();
   const qn = n(quote);
-  return qn.length >= 12 && n(text).includes(qn);
+  return qn.split(" ").length >= 6 && n(text).includes(qn);
 }

@@ -12,7 +12,10 @@ export async function aiCallsToday() {
 /** One structured-JSON call with fallback across models and a hard daily cap. */
 export async function geminiJson<T>(purpose: string, system: string, user: string, schema: object): Promise<T | null> {
   if ((await aiCallsToday()) >= DAILY_AI_CAP) { await logError("gemini", "daily AI call cap reached"); return null; }
-  for (const model of MODELS) {
+  for (let attempt = 0; attempt < 3; attempt++) {
+   if (attempt) await new Promise((r) => setTimeout(r, attempt * 2500)); // bounded backoff: at most two retries of the model chain
+   let transient = false; // retry only recoverable failures (5xx / network); quota (429) and unknown model (404) are not retried
+   for (const model of MODELS) {
     try {
       const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
         method: "POST",
@@ -31,12 +34,15 @@ export async function geminiJson<T>(purpose: string, system: string, user: strin
       const text = j.candidates?.[0]?.content?.parts?.map((p: any) => p.text).join("") ?? "";
       const ok = r.ok && !!text;
       await q("insert into pilot.ai_usage(model,purpose,tokens_in,tokens_out,cost_usd,ok) values($1,$2,$3,$4,$5,$6)", [model, purpose, ti, to, cost, ok]);
-      if (!ok) { if ([429, 500, 503, 404].includes(r.status) || !r.ok) continue; continue; }
+      if (!ok) { if (r.status >= 500 || r.status === 0) transient = true; continue; }
       return JSON.parse(text) as T;
     } catch (e) {
       await q("insert into pilot.ai_usage(model,purpose,tokens_in,tokens_out,cost_usd,ok) values($1,$2,0,0,0,false)", [model, purpose]).catch(() => {});
+      transient = true;
       await logError("gemini:" + model, e);
     }
+   }
+   if (!transient) break;
   }
   return null;
 }

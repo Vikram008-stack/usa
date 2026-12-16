@@ -11,7 +11,7 @@ const Src = ({ url, ok, children }: { url: string; ok: boolean | null; children:
 export default async function Karthik() {
   const p = await portfolio();
   const { version, rules } = await currentRules();
-  const [decisions, rulesHist, news, trust, mails, cost, lastRun, execTests] = await Promise.all([
+  const [decisions, rulesHist, news, trust, mails, cost, lastRun, execTests, v2c, funnel] = await Promise.all([
     q<any>("select d.*, n.url, n.link_ok from pilot.decisions d left join pilot.news_items n on n.id=d.news_id order by d.ts desc limit 120"),
     listRules(),
     q<any>("select n.*, (select count(*) from pilot.signals s where s.news_id=n.id and s.quote_ok) sig from pilot.news_items n order by n.fetched_at desc limit 120"),
@@ -20,6 +20,8 @@ export default async function Karthik() {
     q<any>("select day, count(*) calls, sum(tokens_in) tin, sum(tokens_out) tout, sum(cost_usd) cost, count(*) filter (where not ok) failed from pilot.ai_usage group by day order by day desc"),
     q<any>("select ts, summary from pilot.run_log order by id desc limit 1"),
     q<any>("select * from pilot.exec_tests order by id desc limit 20"),
+    q<any>("select c.*, n.title from pilot.v2_candidates c join pilot.news_items n on n.id=c.news_id order by c.last_eval desc limit 40"),
+    q<any>("select status, count(*) n from pilot.news_items group by 1 order by 2 desc"),
   ]);
   const scan = await q<any>("select date_trunc('hour', fetched_at) h, count(*) n, count(*) filter (where status='flagged') f, count(*) filter (where status='analyzed') a from pilot.news_items group by 1 order by 1 desc limit 48");
   const trustRows = await q<any>("select publisher, max(tier) tier, count(*) items from pilot.news_items group by 1 order by 3 desc limit 40");
@@ -48,6 +50,9 @@ export default async function Karthik() {
       <td className={t.pnl != null ? cls(+t.pnl) : ""}>{t.pnl != null ? usd(+t.pnl) : "—"}</td><td>{t.reason}</td>
       <td><a href={t.news_url} target="_blank" rel="noreferrer">{t.publisher}</a> <span className="pill">{tr ? (+tr.score).toFixed(2) : "0.50"}</span></td></tr>; })} empty="No trades yet — the agent only trades on qualifying news." />
 
+    <h2>Opportunity funnel and watchlist (experimental rubric ANCHORLINE_V2_OPPORTUNITY, shadow mode unless activated)</h2>
+    <p className="mut">News by outcome: {funnel.map((f: any) => `${f.status} ${f.n}`).join(" · ")}</p>
+    <Pager head={["Stock", "Stage", "Score (first → now)", "Risk", "Missing", "Required", "Next check"]} rows={v2c.map((c: any) => <tr key={c.id}><td>{c.symbol}</td><td>{c.stage}{c.mode === "shadow" ? " (shadow)" : ""}</td><td>{c.original_score ? (+c.original_score).toFixed(1) : "—"} → {c.score ? (+c.score).toFixed(1) : "—"}</td><td>{c.risk ? (+c.risk).toFixed(0) : "—"}</td><td>{c.missing ?? c.reason ?? "—"}</td><td>{c.required ?? "—"}</td><td>{c.next_eval ? fmtT(c.next_eval) : "—"}</td></tr>)} empty="No candidates evaluated yet." />
     <h2>Execution test (separate from the news strategy; not counted)</h2>
     <Pager head={["When", "Side", "Stock", "Qty", "Fill", "Status", "Order id"]} rows={execTests.map((e: any) => <tr key={e.id}><td>{fmtT(e.filled_at ?? e.ts)}</td><td>{e.side}</td><td>{e.symbol}</td><td>{e.qty}</td><td>{e.fill_price ? usd(+e.fill_price) : "—"}</td><td>{e.status}</td><td className="mut">{String(e.order_id).slice(0, 8)}…</td></tr>)} empty="No execution test has been run." />
 

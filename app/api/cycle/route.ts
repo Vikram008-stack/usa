@@ -10,6 +10,7 @@ function authorised(req: Request) {
 }
 export async function GET(req: Request) {
   if (!authorised(req)) return new Response("unauthorised", { status: 401 });
-  return Response.json(await runCycle());
+  const mode = new URL(req.url).searchParams.get("mode") === "watch" ? "watch" : "full";
+  return Response.json(await runCycle(mode));
 }
 export const POST = GET;

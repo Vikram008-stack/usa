@@ -4,7 +4,8 @@ import { FIXED, SECTORS, UNIVERSE, Rules } from "./config";
 import { q, q1, logError } from "./db";
 import { currentRules } from "./rules";
 import { linkOpens } from "./news";
-import { trustOf, updateTrust } from "./trust";
+import { trustOf, updateTrust, recordTrustOnClose } from "./trust";
+import { exitParams } from "./rubric";
 import { isLastDay, nyDate, nyMinutes, tradingDaysHeld, inPilot } from "./clock";
 
 const OPEN_MIN = 9 * 60 + 30, CLOSE_MIN = 16 * 60;
@@ -37,7 +38,11 @@ export async function reconcile(positions: Position[]) {
         }
         continue;
       }
-      if (posBy.has(t.symbol)) continue; // still held
+      if (posBy.has(t.symbol)) {
+        // A submitted sell stays open until the broker confirms the full closing fill; if it died unfilled, re-arm the exit.
+        if (t.status === "closing" && t.sell_order_id) { const so = await alpaca.order(t.sell_order_id); if (["canceled", "expired", "rejected"].includes(so.status)) await q("update pilot.trades set status='open', sell_order_id=null where id=$1", [t.id]); }
+        continue;
+      }
       // Position is gone: find how it closed.
       let exitPx: number | null = null, why = "closed at broker";
       if (t.sell_order_id) { const so = await alpaca.order(t.sell_order_id); if (so.status === "filled") { exitPx = +so.filled_avg_price; why = t.exit_reason || "sold"; } }
@@ -48,6 +53,7 @@ export async function reconcile(positions: Position[]) {
       const pnl = (exitPx - +t.entry_price) * +t.qty;
       await q("update pilot.trades set status='closed', closed_at=now(), exit_price=$2, exit_reason=$3, pnl=$4 where id=$1", [t.id, exitPx, why, pnl]);
       await decide(t.symbol, "sell", true, `${why}; P&L ${pnl.toFixed(2)}`, t.news_id, { trade: t.id });
+      await recordTrustOnClose(t.id).catch((e) => logError("trust:close", e));
     } catch (e) { await logError("reconcile:" + t.symbol, e); }
   }
 }
@@ -81,14 +87,14 @@ export async function manageOpen(rules: Rules, positions: Position[], equity: nu
       if (rules.sell_all_requested) why = "sell-everything instruction from Karthik";
       else if (isLastDay() && minutes >= FORCE_SELL_FROM) why = "final day: all positions closed before the close";
       else if (held >= rules.max_hold_days && minutes >= OPEN_MIN + 15) why = `max hold of ${rules.max_hold_days} trading days reached`;
-      else if (px <= entry * (1 - rules.stop_pct)) why = `stop-loss: ${(((px / entry) - 1) * 100).toFixed(1)}% vs entry`;
-      else if (px >= entry * (1 + rules.target_pct)) why = `profit target: +${(((px / entry) - 1) * 100).toFixed(1)}% vs entry`;
+      else if (px <= +t.stop_price) why = `stop-loss: ${(((px / entry) - 1) * 100).toFixed(1)}% vs entry`;
+      else if (px >= +t.target_price) why = `profit target: +${(((px / entry) - 1) * 100).toFixed(1)}% vs entry`;
       else if (bear) why = `adverse news: ${(bear as any).reason}`;
       else if (pos.market_value > FIXED.MAX_POSITION_PCT * equity) why = `position ${(pos.market_value / equity * 100).toFixed(1)}% of portfolio exceeds the 10% cap`;
       else if ((rules.banned_symbols.includes(t.symbol) || rules.banned_sectors.includes(SECTORS[t.symbol])) ) why = "symbol/sector banned by updated rules";
       if (why) { if (await sell(t, pos, why)) out.sold++; continue; }
       // breakeven ratchet once clearly in profit
-      if (px >= entry * 1.015 && +t.stop_price < entry) {
+      if (px >= entry * (1 + exitParams(t.rubric === "V2" ? "ANCHORLINE_V2_OPPORTUNITY" : "ANCHORLINE_V1").breakeven_at) && +t.stop_price < entry) {
         const b = await alpaca.order(t.buy_order_id);
         const stopLeg = (b.legs ?? []).find((l: any) => (l.order_type || l.type) === "stop" && ["new", "accepted", "held", "pending_new"].includes(l.status));
         if (stopLeg) {
@@ -122,7 +128,7 @@ export async function considerBuys(rules: Rules, version: number, positions: Pos
   const cands = await q<any>(
     `select s.*, n.publisher, n.tier, n.url, n.title, n.published_at, n.id nid
      from pilot.signals s join pilot.news_items n on n.id=s.news_id
-     where s.quote_ok and s.direction='bullish' and n.published_at > now() - interval '${FIXED.NEWS_MAX_AGE_HOURS} hours'
+     where s.quote_ok and s.direction='bullish' and n.published_at > now() - interval '${FIXED.V1_MAX_AGE_HOURS} hours'
        and not exists (select 1 from pilot.decisions d where d.news_id=s.news_id and d.symbol=s.symbol and d.action='buy')
      order by s.created_at desc limit 40`);
   const ranked: any[] = [];

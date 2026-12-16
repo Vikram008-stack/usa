@@ -37,4 +37,13 @@ create table if not exists pilot.kv(k text primary key, v jsonb, updated_at time
 create table if not exists pilot.reports(day date primary key, sent_at timestamptz default now(), kind text, ok boolean);
 create table if not exists pilot.errors(id serial primary key, ts timestamptz default now(), where_ text, msg text);
 create table if not exists pilot.exec_tests(id serial primary key, ts timestamptz default now(), symbol text, side text, qty numeric, order_id text, client_order_id text, status text, fill_price numeric, filled_at timestamptz, submitted_at timestamptz, note text);
+alter table pilot.signals add column if not exists detail jsonb;
+alter table pilot.trades add column if not exists rubric text default 'V1';
+alter table pilot.trades add column if not exists score numeric;
+create table if not exists pilot.universe(symbol text primary key, eligible boolean, reason text, price numeric, adv_usd numeric, name text, checked_at timestamptz default now());
+create table if not exists pilot.v2_candidates(
+  id serial primary key, news_id text, symbol text, stage text, score numeric, components jsonb, risk numeric, risk_detail jsonb,
+  original_score numeric, missing text, required text, size_pct numeric, reason text, mode text default 'shadow',
+  created_at timestamptz default now(), last_eval timestamptz default now(), next_eval timestamptz, expires_at timestamptz, unique(news_id, symbol));
+create table if not exists pilot.trust_history(id serial primary key, ts timestamptz default now(), publisher text, prev_trust numeric, new_trust numeric, trade_id int, n_closed int, avg_return numeric);
 create table if not exists pilot.run_log(id serial primary key, ts timestamptz default now(), summary jsonb);

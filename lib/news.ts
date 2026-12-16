@@ -3,6 +3,8 @@ import { alpaca } from "./alpaca";
 import { FIXED, UNIVERSE } from "./config";
 import { cleanText, injectionFlag } from "./safety";
 import { q, q1, kvGet, kvSet, logError } from "./db";
+import { sourceScore } from "./score";
+import { resolveSymbols } from "./universe";
 
 const T1 = ["sec.gov", "prnewswire.com", "businesswire.com", "globenewswire.com", "accessnewswire.com", "accesswire.com", "fda.gov", "federalreserve.gov", "treasury.gov", "bls.gov", "nasdaq.com/press-release"];
 const T2 = ["reuters.com", "bloomberg.com", "wsj.com", "cnbc.com", "ft.com", "apnews.com", "barrons.com", "marketwatch.com", "nytimes.com", "washingtonpost.com", "economist.com"];
@@ -122,10 +124,12 @@ export async function scanNews() {
         if (it.contextOnly) status = "context";
         else if (dup) { status = "duplicate"; stat.dup++; }
         else if (flag) { status = "flagged"; stat.flagged++; }
-        else if (it.symbols.length === 0) status = "no_symbol";
-        else if (it.symbols.length > 2) { status = "roundup"; stat.roundup++; }
-        else if (!it.symbols.some((x) => UNIVERSE.includes(x))) status = "off_universe";
-        else if (tier === 0) status = "untrusted_source";
+        else if (sourceScore(it.url) === 0) status = "untrusted_source";
+        else {
+          if (it.symbols.length === 0) { const r = await resolveSymbols(it.title + " " + it.body); it.symbols = r.symbols; if (r.symbols.length) stat.resolved = (stat.resolved ?? 0) + 1; }
+          if (it.symbols.length === 0) status = "no_symbol";
+          else if (it.symbols.length > 5) { status = "roundup"; stat.roundup++; }
+        }
         await q(
           `insert into pilot.news_items(id,source,publisher,tier,url,title,body,published_at,symbols,status,flag,dup_of)
            values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) on conflict do nothing`,

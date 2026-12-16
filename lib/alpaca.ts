@@ -63,9 +63,17 @@ export const alpaca = {
   snapshot: async (s: string) => D(`/v2/stocks/${s}/snapshot?feed=iex`),
   bars: async (s: string, tf: string, start: string, limit = 500) =>
     (await D(`/v2/stocks/${s}/bars?timeframe=${tf}&start=${encodeURIComponent(start)}&limit=${limit}&feed=iex&adjustment=raw`)).bars ?? [],
+  barsRange: async (s: string, tf: string, start: string, end: string, feed = "iex", limit = 1000) =>
+    (await D(`/v2/stocks/${s}/bars?timeframe=${tf}&start=${encodeURIComponent(start)}&end=${encodeURIComponent(end)}&limit=${limit}&feed=${feed}&adjustment=raw`)).bars ?? [],
   news: async (limit = 50, start?: string) =>
     (await D(`/v1beta1/news?limit=${limit}&sort=desc&include_content=false${start ? `&start=${encodeURIComponent(start)}` : ""}`)).news ?? [],
 
+  /** Plain idempotent market order (used only by the isolated execution test). */
+  async marketOrder(symbol: string, qty: number, side: "buy" | "sell", cid: string) {
+    const existing = await this.orderByClientId(cid);
+    if (existing) return existing;
+    return T("/v2/orders", { method: "POST", body: JSON.stringify({ symbol, qty: String(qty), side, type: "market", time_in_force: "day", client_order_id: cid }) });
+  },
   /** Idempotent bracket buy: same client_order_id can never create a second order. */
   async buyBracket(symbol: string, qty: number, stop: number, target: number, cid: string) {
     const existing = await this.orderByClientId(cid);
