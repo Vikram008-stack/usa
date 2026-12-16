@@ -46,7 +46,7 @@ async function quietReason(rules: any) {
 export async function maybeSendReport() {
   const day = nyDate(); const mins = nyMinutes();
   if (!FIXED.PILOT_DAYS.includes(day)) return { sent: false, why: "not a pilot day" };
-  if (!canSend()) return { sent: false, why: "email not configured; report held until it is" };
+  if (!(await canSend())) return { sent: false, why: "email not configured; report held until it is" };
   const jobs: ("daily" | "final")[] = [];
   if (mins >= 7 * 60 + 30) jobs.push("daily");
   if (day === FIXED.LAST_DAY && mins >= 16 * 60 + 30) jobs.push("final");

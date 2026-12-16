@@ -4,13 +4,20 @@ import { FIXED, Rules, SECTORS } from "./config";
 import { currentRules, saveRules } from "./rules";
 import { cleanText, injectionFlag, dataBlock } from "./safety";
 import { geminiJson } from "./gemini";
+import { gmailReady, gmailSend, gmailInbox, myAddress } from "./gmail";
 
-export function canSend() { return !!process.env.RESEND_API_KEY && !!process.env.MAIL_FROM; }
+const resendOk = () => !!process.env.RESEND_API_KEY && !!process.env.MAIL_FROM;
+/** Mail works if Gmail OAuth is connected (preferred, no domain needed) or Resend has a verified sender. */
+export async function canSend() { return (await gmailReady()) || resendOk(); }
+async function fromAddr() { return (await gmailReady()) ? await myAddress().catch(() => "") : process.env.MAIL_FROM ?? ""; }
 
 export async function sendMail(to: string, subject: string, html: string, text?: string, inReplyTo?: string) {
   let ok = false, note = "";
-  if (!canSend()) note = "not sent: RESEND_API_KEY / MAIL_FROM not configured";
-  else {
+  if (!(await canSend())) note = "not sent: no mail transport configured";
+  else if (await gmailReady()) {
+    try { await gmailSend(to, subject, html, text ?? html.replace(/<[^>]+>/g, " ")); ok = true; note = "sent via Gmail"; }
+    catch (e: any) { note = "send error: " + String(e.message).slice(0, 150); await logError("mail:gmail", e); }
+  } else {
     try {
       const r = await fetch("https://api.resend.com/emails", {
         method: "POST",
@@ -21,7 +28,7 @@ export async function sendMail(to: string, subject: string, html: string, text?:
       ok = r.ok; note = ok ? "sent" : `resend ${r.status}: ${(await r.text()).slice(0, 150)}`;
     } catch (e: any) { note = "send error: " + e.message; await logError("mail:send", e); }
   }
-  await q("insert into pilot.emails(direction,from_addr,to_addr,subject,body,outcome) values('out',$1,$2,$3,$4,$5)", [process.env.MAIL_FROM ?? "", to, subject, (text ?? html).slice(0, 8000), note]);
+  await q("insert into pilot.emails(direction,from_addr,to_addr,subject,body,outcome) values('out',$1,$2,$3,$4,$5)", [await fromAddr(), to, subject, (text ?? html).slice(0, 8000), note]);
   return ok;
 }
 
@@ -50,8 +57,17 @@ async function resendGet(path: string) {
 
 /** Pull any received emails we haven't processed (safe to call every cycle). */
 export async function pollInbox() {
-  if (!process.env.RESEND_API_KEY) return { polled: 0 };
   let n = 0;
+  if (await gmailReady()) {
+    try {
+      for (const m of await gmailInbox(25)) {
+        if (await q1("select 1 from pilot.emails where message_id=$1", [m.id])) continue;
+        try { await processInbound(m); n++; } catch (e) { await logError("mail:inbound", e); }
+      }
+    } catch (e) { await logError("mail:gmailpoll", e); }
+    return { polled: n, via: "gmail" };
+  }
+  if (!process.env.RESEND_API_KEY) return { polled: 0 };
   try {
     const list: any = await resendGet("/emails/receiving?limit=20");
     for (const m of list.data ?? []) {
@@ -114,7 +130,7 @@ export async function processInbound(m: { id: string; from: string; subject: str
   const auth = authResult(m.headers);
   const log = async (klass: string, outcome: string) =>
     q("insert into pilot.emails(direction,from_addr,to_addr,subject,body,auth,klass,outcome,message_id) values('in',$1,$2,$3,$4,$5,$6,$7,$8) on conflict(message_id) do nothing",
-      [addr, process.env.MAIL_FROM ?? "", (m.subject ?? "").slice(0, 200), body.slice(0, 4000), auth.pass === null ? auth.note : (auth.pass ? "pass: " : "FAIL: ") + auth.note, klass, outcome, m.id]);
+      [addr, await fromAddr(), (m.subject ?? "").slice(0, 200), body.slice(0, 4000), auth.pass === null ? auth.note : (auth.pass ? "pass: " : "FAIL: ") + auth.note, klass, outcome, m.id]);
 
   if (addr !== FIXED.KARTHIK) { await log("noise", "ignored: sender is not the authorised address"); return { handled: false }; }
   if (auth.pass === false) { await log("unsafe_request", "refused: email authentication failed (possible spoof)"); return { handled: false }; }
