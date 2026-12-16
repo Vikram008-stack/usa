@@ -11,7 +11,7 @@ export async function currentRules(): Promise<{ version: number; rules: Rules }>
 
 export async function saveRules(next: Rules, source: string, summary: string) {
   const { rules, limited } = clampRules(next);
-  const r = await q1<{ version: number }>("insert into pilot.rules_versions(source,summary,rules) values($1,$2,$3) returning version", [source, summary, JSON.stringify(rules)]);
+  const r = await q1<{ version: number }>("insert into pilot.rules_versions(source,summary,rules) values($1,$2,$3) returning version", [source, summary + (limited.length ? ` | limited to fixed rules: ${limited.join("; ")}` : ""), JSON.stringify(rules)]);
   return { version: r!.version, rules, limited };
 }
 export const listRules = () => q("select version,created_at,source,summary,rules from pilot.rules_versions order by version desc");
