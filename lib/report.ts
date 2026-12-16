@@ -63,3 +63,15 @@ export async function maybeSendReport() {
   }
   return { sent: out.length > 0, out };
 }
+
+/** One-off test report (kv "test_report": {at, to, sent}). Sent once, never to Karthik unless configured so. */
+export async function maybeSendTestReport() {
+  const { kvGet, kvSet } = await import("./db");
+  const t = await kvGet<{ at: string; to: string; sent?: boolean }>("test_report");
+  if (!t || t.sent || Date.now() < new Date(t.at).getTime()) return { test: "not due" };
+  if (!(await canSend())) return { test: "waiting: mail not connected" };
+  const { html, subject } = await buildReport(nyDate(), "daily");
+  const ok = await sendMail(t.to, "[TEST] " + subject, `<p><b>Test copy of the daily report, sent one hour after market open.</b></p>` + html);
+  if (ok) await kvSet("test_report", { ...t, sent: true, sent_at: new Date().toISOString() });
+  return { test: ok ? "sent" : "send failed, will retry" };
+}

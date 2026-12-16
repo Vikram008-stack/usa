@@ -6,7 +6,7 @@ import { analyzeNew } from "./signals";
 import { currentRules, listRules, saveRules } from "./rules";
 import { reconcile, manageOpen, considerBuys, snapshotEquity } from "./engine";
 import { pollInbox } from "./mail";
-import { maybeSendReport } from "./report";
+import { maybeSendReport, maybeSendTestReport } from "./report";
 import { kvGet, kvSet } from "./db";
 import { nyMinutes } from "./clock";
 
@@ -41,6 +41,7 @@ export async function runCycle() {
       await step("snapshot", () => snapshotEquity(acct, positions));
     }
     await step("report", maybeSendReport);
+    await step("testreport", maybeSendTestReport);
     await q("insert into pilot.run_log(summary) values($1)", [JSON.stringify(sum)]);
   } finally { await releaseLock("cycle", holder); }
   return sum;
