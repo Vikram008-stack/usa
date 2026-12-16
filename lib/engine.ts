@@ -104,7 +104,7 @@ export async function manageOpen(rules: Rules, positions: Position[], equity: nu
   return out;
 }
 
-function sizePct(rules: Rules, conf: number, tier: number, trust: number) {
+export function sizePct(rules: Rules, conf: number, tier: number, trust: number) {
   const confF = Math.min(1, Math.max(0.6, 0.6 + 0.4 * ((conf - rules.min_confidence) / Math.max(0.01, 1 - rules.min_confidence))));
   const srcF = tier === 1 ? 1 : tier === 2 ? 0.95 : 0.75;
   const trustF = 0.85 + 0.3 * trust;

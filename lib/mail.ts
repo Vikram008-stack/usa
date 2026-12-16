@@ -187,7 +187,9 @@ export async function processInbound(m: { id: string; from: string; subject: str
   num("max_new_trades_per_day", "Max new trades/day", c.max_new_trades_per_day);
   num("max_open_positions", "Max open positions", c.max_open_positions);
   const syms = (a: any) => (Array.isArray(a) ? a.map((x: string) => String(x).toUpperCase().replace(/[^A-Z]/g, "")).filter(Boolean) : []);
-  const ban = syms(c.ban_symbols), unban = syms(c.unban_symbols);
+  const inText = (x: string) => new RegExp(`\\b${x}\\b`, "i").test(fullText) && !SECTOR_WORDS.includes(x.toLowerCase());
+  const wantsUnban = /\b(un-?ban|lift|allow|re-?enable|resume buying|remove .{0,20}ban)\b/i.test(fullText);
+  const ban = syms(c.ban_symbols).filter(inText), unban = wantsUnban ? syms(c.unban_symbols).filter((x) => inText(x) && next.banned_symbols.includes(x)) : [];
   if (ban.length) { next.banned_symbols = [...new Set([...next.banned_symbols, ...ban])]; applied.push("Banned stocks: " + ban.join(", ")); }
   if (unban.length) { next.banned_symbols = next.banned_symbols.filter((s) => !unban.includes(s)); applied.push("Un-banned: " + unban.join(", ")); }
   const sect = Array.isArray(c.ban_sectors) ? c.ban_sectors.map((x: string) => String(x).toLowerCase()) : [];
