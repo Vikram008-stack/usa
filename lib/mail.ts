@@ -128,9 +128,10 @@ export async function processInbound(m: { id: string; from: string; subject: str
   const addr = parseAddr(m.from ?? "");
   const body = cleanText(m.text, 5000);
   const auth = authResult(m.headers);
+  const own = addr === FIXED.KARTHIK; // privacy: nothing but metadata is kept for any other sender
   const log = async (klass: string, outcome: string) =>
     q("insert into pilot.emails(direction,from_addr,to_addr,subject,body,auth,klass,outcome,message_id) values('in',$1,$2,$3,$4,$5,$6,$7,$8) on conflict(message_id) do nothing",
-      [addr, await fromAddr(), (m.subject ?? "").slice(0, 200), body.slice(0, 4000), auth.pass === null ? auth.note : (auth.pass ? "pass: " : "FAIL: ") + auth.note, klass, outcome, m.id]);
+      [own ? addr : "(external sender)", await fromAddr(), own ? (m.subject ?? "").slice(0, 200) : "", own ? body.slice(0, 4000) : "", auth.pass === null ? auth.note : (auth.pass ? "pass: " : "FAIL: ") + auth.note, klass, outcome, m.id]);
 
   if (addr !== FIXED.KARTHIK) { await log("noise", "ignored: sender is not the authorised address"); return { handled: false }; }
   if (auth.pass === false) { await log("unsafe_request", "refused: email authentication failed (possible spoof)"); return { handled: false }; }

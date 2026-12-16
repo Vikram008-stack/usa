@@ -62,7 +62,7 @@ function bodyText(payload: any): string {
 /** Recent inbox messages (not sent by us), full headers + text. */
 export async function gmailInbox(max = 25) {
   const me = (await myAddress()).toLowerCase();
-  const list = await api(`/messages?q=${encodeURIComponent("in:inbox newer_than:3d")}&maxResults=${max}`);
+  const list = await api(`/messages?q=${encodeURIComponent("in:inbox newer_than:3d (squad_1 OR karthik OR anchorline)")}&maxResults=${max}`);
   const out: { id: string; from: string; subject: string; text: string; headers: Record<string, string> }[] = [];
   for (const m of list.messages ?? []) {
     const f = await api(`/messages/${m.id}?format=full`);
