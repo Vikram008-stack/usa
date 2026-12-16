@@ -11,7 +11,7 @@ const Src = ({ url, ok, children }: { url: string; ok: boolean | null; children:
 export default async function Karthik() {
   const p = await portfolio();
   const { version, rules } = await currentRules();
-  const [decisions, rulesHist, news, trust, mails, cost, lastRun] = await Promise.all([
+  const [decisions, rulesHist, news, trust, mails, cost, lastRun, execTests] = await Promise.all([
     q<any>("select d.*, n.url, n.link_ok from pilot.decisions d left join pilot.news_items n on n.id=d.news_id order by d.ts desc limit 120"),
     listRules(),
     q<any>("select n.*, (select count(*) from pilot.signals s where s.news_id=n.id and s.quote_ok) sig from pilot.news_items n order by n.fetched_at desc limit 120"),
@@ -19,6 +19,7 @@ export default async function Karthik() {
     q<any>("select * from pilot.emails order by ts desc limit 60"),
     q<any>("select day, count(*) calls, sum(tokens_in) tin, sum(tokens_out) tout, sum(cost_usd) cost, count(*) filter (where not ok) failed from pilot.ai_usage group by day order by day desc"),
     q<any>("select ts, summary from pilot.run_log order by id desc limit 1"),
+    q<any>("select * from pilot.exec_tests order by id desc limit 20"),
   ]);
   const scan = await q<any>("select date_trunc('hour', fetched_at) h, count(*) n, count(*) filter (where status='flagged') f, count(*) filter (where status='analyzed') a from pilot.news_items group by 1 order by 1 desc limit 48");
   const trustRows = await q<any>("select publisher, max(tier) tier, count(*) items from pilot.news_items group by 1 order by 3 desc limit 40");
@@ -46,6 +47,9 @@ export default async function Karthik() {
       <td><a href={`/trade/${t.id}`}>#{t.id} {t.symbol}</a></td><td>{fmtT(t.opened_at)}</td><td>{t.status}{t.exit_reason && <div className="mut">{t.exit_reason}</div>}</td>
       <td className={t.pnl != null ? cls(+t.pnl) : ""}>{t.pnl != null ? usd(+t.pnl) : "—"}</td><td>{t.reason}</td>
       <td><a href={t.news_url} target="_blank" rel="noreferrer">{t.publisher}</a> <span className="pill">{tr ? (+tr.score).toFixed(2) : "0.50"}</span></td></tr>; })} empty="No trades yet — the agent only trades on qualifying news." />
+
+    <h2>Execution test (separate from the news strategy; not counted)</h2>
+    <Pager head={["When", "Side", "Stock", "Qty", "Fill", "Status", "Order id"]} rows={execTests.map((e: any) => <tr key={e.id}><td>{fmtT(e.filled_at ?? e.ts)}</td><td>{e.side}</td><td>{e.symbol}</td><td>{e.qty}</td><td>{e.fill_price ? usd(+e.fill_price) : "—"}</td><td>{e.status}</td><td className="mut">{String(e.order_id).slice(0, 8)}…</td></tr>)} empty="No execution test has been run." />
 
     <h2>Decisions log (including rejections)</h2>
     <Pager head={["When", "Stock", "Action", "Result", "Reason"]} rows={decisions.map((d: any) => <tr key={d.id}>

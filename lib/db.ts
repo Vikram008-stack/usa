@@ -58,6 +58,7 @@ create table if not exists pilot.locks(name text primary key, until_ts timestamp
 create table if not exists pilot.kv(k text primary key, v jsonb, updated_at timestamptz default now());
 create table if not exists pilot.reports(day date primary key, sent_at timestamptz default now(), kind text, ok boolean);
 create table if not exists pilot.errors(id serial primary key, ts timestamptz default now(), where_ text, msg text);
+create table if not exists pilot.exec_tests(id serial primary key, ts timestamptz default now(), symbol text, side text, qty numeric, order_id text, client_order_id text, status text, fill_price numeric, filled_at timestamptz, submitted_at timestamptz, note text);
 create table if not exists pilot.run_log(id serial primary key, ts timestamptz default now(), summary jsonb);
 `;
 
