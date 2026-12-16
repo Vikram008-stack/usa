@@ -1,5 +1,5 @@
 import { alpaca } from "./alpaca";
-import { FIXED } from "./config";
+import { FIXED, isPilotDay } from "./config";
 import { kvGet, kvSet } from "./db";
 
 export function nyDate(d = new Date()) {
@@ -26,5 +26,5 @@ export async function tradingDaysHeld(openedIso: string, today = nyDate()) {
   const days = await tradingDays(from, today);
   return Math.max(0, days.length - 1);
 }
-export const isLastDay = (today = nyDate()) => today === FIXED.LAST_DAY;
-export const inPilot = (today = nyDate()) => FIXED.PILOT_DAYS.includes(today);
+export const isLastDay = (today = nyDate()) => FIXED.LAST_DAY !== null && today === FIXED.LAST_DAY;
+export const inPilot = (today = nyDate()) => isPilotDay(today);

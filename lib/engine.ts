@@ -194,7 +194,7 @@ export async function considerBuys(rules: Rules, version: number, positions: Pos
         `SIGNAL: bullish, confidence ${c.confidence.toFixed(2)}, importance ${c.importance}/10; publisher trust ${c.trust.toFixed(2)}\n` +
         `SIZE: ${qty} sh ≈ $${(qty * price).toFixed(0)} (${((qty * price) / acct.equity * 100).toFixed(1)}% of portfolio; cap 10%)\n` +
         `RISK/REWARD: stop ${stop} (-${(rules.stop_pct * 100).toFixed(0)}%), target ${target} (+${(rules.target_pct * 100).toFixed(0)}%) = 1:${(rules.target_pct / rules.stop_pct).toFixed(1)}\n` +
-        `EXIT PLAN: broker-side stop/target; stop to breakeven at +1.5%; sell on adverse news; max ${rules.max_hold_days} trading days; all sold by the 18 Dec close.`;
+        `EXIT PLAN: broker-side stop/target; stop to breakeven at +1.5%; sell on adverse news; max ${rules.max_hold_days} trading days; all sold by the final-day close.`;
       const trade = await q1<any>(
         `insert into pilot.trades(symbol,status,news_id,publisher,news_url,reason,memo,qty,entry_price,stop_price,target_price,rules_version)
          values($1,'pending',$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) returning id`,

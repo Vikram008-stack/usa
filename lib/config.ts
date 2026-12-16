@@ -4,13 +4,33 @@ export const FIXED = {
   DATA_BASE: "https://data.alpaca.markets",
   MAX_POSITION_PCT: 0.10,
   MAX_HOLD_TRADING_DAYS: 3,
-  PILOT_DAYS: ["2026-12-14", "2026-12-15", "2026-12-16", "2026-12-17", "2026-12-18"],
-  LAST_DAY: "2026-12-18",
+  // Pilot window is CONFIGURABLE (env PILOT_DAYS = comma-separated YYYY-MM-DD, or "ALL" for any weekday;
+  // env PILOT_LAST_DAY = final liquidation day, defaults to the last listed day, none if ALL).
+  get PILOT_DAYS(): string[] | "ALL" { return parsePilotDays(); },
+  get LAST_DAY(): string | null { return parseLastDay(); },
   MIN_CASH_BUFFER_PCT: 0.05,
   MIN_PRICE: 5,
   NEWS_MAX_AGE_HOURS: 18,
   KARTHIK: "squad_1@pg27.mesaschool.co",
 };
+
+const DEFAULT_PILOT_DAYS = "2026-12-14,2026-12-15,2026-12-16,2026-12-17,2026-12-18"; // original brief; window currently UNCONFIRMED
+function parsePilotDays(): string[] | "ALL" {
+  const v = (process.env.PILOT_DAYS ?? DEFAULT_PILOT_DAYS).trim();
+  if (v.toUpperCase() === "ALL") return "ALL";
+  return v.split(",").map((x) => x.trim()).filter((x) => /^\d{4}-\d{2}-\d{2}$/.test(x)).sort();
+}
+function parseLastDay(): string | null {
+  const e = (process.env.PILOT_LAST_DAY ?? "").trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(e)) return e;
+  const d = parsePilotDays();
+  return d === "ALL" ? null : d[d.length - 1] ?? null;
+}
+export function isPilotDay(day: string): boolean {
+  const d = parsePilotDays();
+  if (d === "ALL") { const wd = new Date(day + "T12:00:00Z").getUTCDay(); return wd >= 1 && wd <= 5; }
+  return d.includes(day);
+}
 
 export type Rules = {
   paused: boolean;

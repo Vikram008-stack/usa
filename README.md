@@ -1,6 +1,6 @@
 # Anchorline Capital — The News-Driven Pilot
 
-Autonomous, news-driven stock-trading agent for the 14–18 Dec 2026 pilot. **Alpaca paper account only** ($100k practice money).
+Autonomous, news-driven stock-trading agent for the pilot window (configurable, see below). **Alpaca paper account only** ($100k practice money).
 Next.js (TypeScript) on Vercel · Supabase Postgres (schema `pilot`) · Alpaca paper API · Gemini (structured JSON) · Resend (email).
 
 ## One cycle (every 15 minutes)
@@ -14,7 +14,7 @@ Scheduler: **GitHub Actions** (`*/15`, `docs/cycle.yml.txt` (copy to `.github/wo
 ## Fixed rules (code: `lib/config.ts`, `lib/engine.ts`, `lib/alpaca.ts`)
 - Paper endpoint hard-coded; any other broker URL is refused.
 - ≤ 10% of portfolio in one stock (size ~8%, scaled by confidence, source tier, publisher trust; positions over 10% are sold).
-- Every position sold within 3 trading days; everything sold from 15:00 ET on Fri 18 Dec (retried each run); no buys on the final day.
+- Every position sold within 3 trading days; everything sold from 15:00 ET on the configured final day (retried each run); no buys on the final day.
 - ~5% cash buffer, no leverage/margin (only cash is spent), long only.
 - Every trade has a written reason + a news link that is opened before the buy; dead/missing link = no trade.
 - Quality over quantity: no trade is made to reach a count.
@@ -32,10 +32,18 @@ All text is cleaned (HTML, hidden characters) and scanned for instruction-like p
 Only `squad_1@pg27.mesaschool.co` (plus authentication results when present). Gemini classifies rule change / question / unsafe / noise; valid changes are clamped to the fixed rules, saved as a numbered rules version, applied at once and confirmed by reply (what changed, what was limited, what was refused). Instruction-like text → no change and a request for a plain resend. "Stop trading" pauses buys only; positions are still managed and sold.
 
 ## Reports, cost, reliability
-Daily report ~7:30 ET (6:00 pm IST) once per day, plus a final wrap-up after the 18 Dec close; quiet days still send with the reason. AI token cost is logged per call and shown per day; calls are capped per day; models fall back (`gemini-3.5-flash-lite` → `3.1-flash-lite` → `3.6-flash`). Every source fails independently; errors are logged internally, never shown on dashboards.
+Daily report ~7:30 ET (6:00 pm IST) once per day, plus a final wrap-up after the final-day close; quiet days still send with the reason. AI token cost is logged per call and shown per day; calls are capped per day; models fall back (`gemini-3.5-flash-lite` → `3.1-flash-lite` → `3.6-flash`). Every source fails independently; errors are logged internally, never shown on dashboards.
 
 ## Dashboards (no login, test build)
 `/karthik` (full detail) · `/family` (family 1 of 14, pro-rata) · `/anand` (summary) · `/stock/SYMBOL` · `/trade/ID`. Live prices refresh every 5s; lists paginate 6 rows.
 
 ## Configuration (environment variables only)
-`DATABASE_URL`, `ALPACA_API_KEY`, `ALPACA_SECRET_KEY`, `GEMINI_API_KEY`, `SEC_USER_AGENT`, `RESEND_API_KEY`, `MAIL_FROM`, `RESEND_WEBHOOK_SECRET` (optional), `CRON_SECRET`, `DASHBOARD_URL`. Inbound mail webhook: `POST /api/inbound`.
+`DATABASE_URL`, `ALPACA_API_KEY`, `ALPACA_SECRET_KEY`, `GEMINI_API_KEY`, `SEC_USER_AGENT`, `RESEND_API_KEY`, `MAIL_FROM`, `RESEND_WEBHOOK_SECRET` (optional), `CRON_SECRET`, `DASHBOARD_URL`, `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET`.
+
+**Pilot window (configurable, no code change):** `PILOT_DAYS` = comma-separated `YYYY-MM-DD` trading days (or `ALL` for any weekday), optional `PILOT_LAST_DAY` for the final liquidation + wrap-up day (defaults to the last listed day; none when `ALL`). Default is the original brief (2026-12-14..18) and is **unconfirmed** — set these env vars in Vercel and redeploy to change it.
+
+**Mail:** Gmail OAuth (no domain needed): create a Google OAuth web client, set `GMAIL_CLIENT_ID/SECRET`, then open `/api/gmail/connect?key=<CRON_SECRET>` once. Resend is supported as an alternative (`RESEND_API_KEY` + `MAIL_FROM` on a verified domain).
+
+**Database:** `db/schema.sql` (also auto-applied by the app on first use).
+
+**Setup:** copy `.env.example` to `.env.local`, fill values, `npm i`, `npm run dev`; deploy with `vercel --prod`. Scheduler options: GitHub Actions (`docs/cycle.yml.txt` → `.github/workflows/`), Vercel Cron (`vercel.json`), or Supabase pg_cron calling `/api/cycle` with `Authorization: Bearer <CRON_SECRET>`. Inbound mail webhook: `POST /api/inbound`.

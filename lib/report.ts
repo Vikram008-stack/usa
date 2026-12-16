@@ -1,5 +1,5 @@
 import { q, q1 } from "./db";
-import { FIXED } from "./config";
+import { FIXED, isPilotDay } from "./config";
 import { sendMail, canSend } from "./mail";
 import { alpaca } from "./alpaca";
 import { currentRules } from "./rules";
@@ -30,7 +30,7 @@ export async function buildReport(day: string, kind: "daily" | "final") {
 <h3>Turned down (and why)</h3>${rej.length ? `<ul>${rej.map((r: any) => `<li>${esc(r.symbol)}: ${esc(r.reason)}${r.url ? ` — <a href="${esc(r.url)}">news</a>` : ""}</li>`).join("")}</ul>` : "<p>No candidate reached the decision stage.</p>"}
 <h3>Rule changes received</h3>${changes.length ? `<ul>${changes.map((c: any) => `<li>v${c.version} (${new Date(c.created_at).toISOString().slice(0, 16)}Z): ${esc(c.summary)}</li>`).join("")}</ul>` : "<p>None this period.</p>"}
 <h3>News read</h3><p>${news.n} items scanned in the last 30h (${news.f} flagged as suspicious and never traded).</p>
-${kind === "final" ? `<h3>Pilot summary</h3><p>Completed trades: ${all.length}. Realised P&amp;L ${usd(realised)}. Every position was closed by the 18 Dec close.</p>` : ""}
+${kind === "final" ? `<h3>Pilot summary</h3><p>Completed trades: ${all.length}. Realised P&amp;L ${usd(realised)}. Every position was closed by the final-day close.</p>` : ""}
 <p style="color:#777">Dashboard: ${esc(process.env.DASHBOARD_URL ?? "")}/karthik</p></div>`;
   return { html, subject: `Anchorline Capital — ${kind === "final" ? "Pilot wrap-up" : "Daily report"} ${day}` };
 }
@@ -45,11 +45,11 @@ async function quietReason(rules: any) {
 /** Send at most once per day (and once for the final wrap-up). */
 export async function maybeSendReport() {
   const day = nyDate(); const mins = nyMinutes();
-  if (!FIXED.PILOT_DAYS.includes(day)) return { sent: false, why: "not a pilot day" };
+  if (!isPilotDay(day)) return { sent: false, why: "not a pilot day" };
   if (!(await canSend())) return { sent: false, why: "email not configured; report held until it is" };
   const jobs: ("daily" | "final")[] = [];
   if (mins >= 7 * 60 + 30) jobs.push("daily");
-  if (day === FIXED.LAST_DAY && mins >= 16 * 60 + 30) jobs.push("final");
+  if (FIXED.LAST_DAY && day === FIXED.LAST_DAY && mins >= 16 * 60 + 30) jobs.push("final");
   const out: string[] = [];
   for (const kind of jobs) {
     const key = kind === "final" ? "9999-12-31" : day; // distinct primary key slot for the wrap-up

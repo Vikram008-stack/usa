@@ -171,7 +171,7 @@ export async function processInbound(m: { id: string; from: string; subject: str
   if (cls.klass === "noise") { await log("noise", "no action"); return { handled: true, klass: "noise" }; }
   if (cls.klass === "question") {
     await log("question", "answered");
-    await reply(subj, [cls.answer || "Thanks for your question. The desk trades US stocks on a paper account only, caps any single stock at 10%, sells within 3 trading days, and closes everything by the 18 Dec close."]);
+    await reply(subj, [cls.answer || "Thanks for your question. The desk trades US stocks on a paper account only, caps any single stock at 10%, sells within 3 trading days, and closes everything by the final day of the pilot window."]);
     return { handled: true, klass: "question" };
   }
 
