@@ -9,7 +9,7 @@ Next.js (TypeScript) on Vercel · Supabase Postgres (schema `pilot`) · Alpaca p
 → 5. manage open positions (stop/target/3-day limit/adverse news/cap/final day) → 6. decide new buys (market hours only, all checks in code)
 → 7. record everything → 8. equity snapshot → 9. daily report when due.
 
-Scheduler: **GitHub Actions** (`*/15`, `.github/workflows/cycle.yml`) + **Vercel Cron** (daily safety net) + a Supabase `pg_cron` backup. Every run takes a lease lock (`pilot.locks`) and all orders use deterministic `client_order_id`s, so repeated or overlapping runs never double-buy or double-sell.
+Scheduler: **GitHub Actions** (`*/15`, `docs/cycle.yml.txt` (copy to `.github/workflows/cycle.yml` via the GitHub web UI)) + **Vercel Cron** (daily safety net) + a Supabase `pg_cron` backup. Every run takes a lease lock (`pilot.locks`) and all orders use deterministic `client_order_id`s, so repeated or overlapping runs never double-buy or double-sell.
 
 ## Fixed rules (code: `lib/config.ts`, `lib/engine.ts`, `lib/alpaca.ts`)
 - Paper endpoint hard-coded; any other broker URL is refused.

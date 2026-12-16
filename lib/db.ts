@@ -7,7 +7,6 @@ export function pool(): Pool {
       connectionString: process.env.DATABASE_URL,
       ssl: { rejectUnauthorized: false },
       max: 3,
-      options: "-c search_path=pilot,public",
     });
   }
   return g._pool;
