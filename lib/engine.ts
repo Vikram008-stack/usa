@@ -94,7 +94,7 @@ export async function manageOpen(rules: Rules, positions: Position[], equity: nu
       else if ((rules.banned_symbols.includes(t.symbol) || rules.banned_sectors.includes(SECTORS[t.symbol])) ) why = "symbol/sector banned by updated rules";
       if (why) { if (await sell(t, pos, why)) out.sold++; continue; }
       // breakeven ratchet once clearly in profit
-      if (px >= entry * (1 + exitParams(t.rubric === "V2" ? "ANCHORLINE_V2_OPPORTUNITY" : "ANCHORLINE_V1").breakeven_at) && +t.stop_price < entry) {
+      if (px >= entry * (1 + exitParams(t.rubric === "V1" || !t.rubric ? "ANCHORLINE_V1" : "ANCHORLINE_V3_LENIENT").breakeven_at) && +t.stop_price < entry) {
         const b = await alpaca.order(t.buy_order_id);
         const stopLeg = (b.legs ?? []).find((l: any) => (l.order_type || l.type) === "stop" && ["new", "accepted", "held", "pending_new"].includes(l.status));
         if (stopLeg) {

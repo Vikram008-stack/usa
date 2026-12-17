@@ -11,6 +11,7 @@ For each item and for EACH listed symbol that has a specific, company-level deve
 category: A financial results/guidance; B business development (contract, partnership, expansion, acquisition, customer); C product/technology; D regulatory/legal (approval, clearance, court, incentive, licence); E macro (only with a specific company-level impact); F capital allocation (dividend, buyback, debt); G other material (management, analyst revision, industry).
 subtype: 2-4 words. development: what actually happened, one sentence.
 direction: bullish, bearish, neutral or mixed (for the company's share price). Do not call something bullish only because the wording is positive.
+net_positive: true ONLY when, despite a mixed or neutral headline, there is a specific, demonstrable positive implication for this company that you can point to in the text (e.g. beat on the key metric with a cautious outlook, buyback or dividend increase alongside weak commentary, analyst upgrade). Otherwise false.
 importance 1-10: 9-10 quantified surprise / major guidance change / transformative contract / material regulatory decision; 7-8 measurable commercial expansion, significant partnership, capital allocation change; 5-6 credible company-specific development with plausible short-term impact; 3-4 limited significance or weak evidence; 1-2 awards, promotion, boilerplate, commentary.
 confidence 0-1 is your INTERPRETATION confidence, not a probability of profit.
 relevance 0-100: 100 direct material impact on that company; 85 direct commercial/financial relationship; 70 verified indirect exposure; 40 mentioned without material impact; 0 wrong company.
@@ -27,12 +28,12 @@ const SCHEMA = {
       direction: { type: "STRING", enum: ["bullish", "bearish", "neutral", "mixed"] },
       importance: { type: "INTEGER" }, confidence: { type: "NUMBER" }, relevance: { type: "INTEGER" },
       horizon: { type: "STRING", enum: ["intraday", "days", "weeks"] }, downside: { type: "STRING" },
-      thesis: { type: "STRING" }, quote: { type: "STRING" },
+      thesis: { type: "STRING" }, quote: { type: "STRING" }, net_positive: { type: "BOOLEAN" },
     },
     required: ["id", "symbol", "category", "direction", "importance", "confidence", "relevance", "thesis", "quote"],
   },
 };
-type Out = { id: string; symbol: string; category: string; subtype?: string; development?: string; direction: string; importance: number; confidence: number; relevance: number; horizon?: string; downside?: string; thesis: string; quote: string }[];
+type Out = { id: string; symbol: string; category: string; subtype?: string; development?: string; direction: string; importance: number; confidence: number; relevance: number; horizon?: string; downside?: string; thesis: string; quote: string; net_positive?: boolean }[];
 
 async function linkOpensRetry(url: string, tier: number) {
   for (const wait of [0, 1500, 4000]) { // original attempt + two bounded retries
@@ -111,7 +112,7 @@ export async function analyzeNew(maxItems = 24) {
         `insert into pilot.signals(news_id,symbol,direction,confidence,importance,reason,quote,quote_ok,detail)
          values($1,$2,$3,$4,$5,$6,$7,true,$8) on conflict(news_id,symbol) do nothing`,
         [r.id, sym, o.direction, Math.min(1, Math.max(0, o.confidence)), Math.min(10, Math.max(1, o.importance)), String(o.thesis).slice(0, 500), String(o.quote).slice(0, 400),
-         JSON.stringify({ category: o.category, subtype: o.subtype, development: o.development, relevance: o.relevance, horizon: o.horizon, downside: o.downside })]);
+         JSON.stringify({ category: o.category, subtype: o.subtype, development: o.development, relevance: o.relevance, horizon: o.horizon, downside: o.downside, net_positive: !!o.net_positive })]);
       stat.signals++;
     } catch (e) { await logError("signals:store", e); }
   }

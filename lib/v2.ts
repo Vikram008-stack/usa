@@ -3,7 +3,7 @@ import crypto from "crypto";
 import { alpaca, Position } from "./alpaca";
 import { FIXED, SECTORS } from "./config";
 import { q, q1, logError } from "./db";
-import { V2 } from "./rubric";
+import { V2, profile } from "./rubric";
 import { allocation, band, firstTradable, freshnessScore, marketScore, MarketInputs, needsConfirmation, opportunityScore, rankScore, riskClass, riskScore, sourceScore } from "./score";
 import { verifySymbol } from "./universe";
 import { trustOf } from "./trust";
@@ -67,11 +67,11 @@ async function dailyVol(sym: string) {
 }
 
 async function upsert(c: any, f: Record<string, any>) {
-  const ex = await q1<any>("select id, original_score from pilot.v2_candidates where news_id=$1 and symbol=$2", [c.news_id, c.symbol]);
+  const ex = await q1<any>("select id, original_score from pilot.v2_candidates where news_id=$1 and symbol=$2 and rubric=$3", [c.news_id, c.symbol, profile.label]);
   const next = new Date(Date.now() + V2.watch.reassess_minutes * 60000);
   const exp = new Date(new Date(c.published_at).getTime() + V2.watch.expire_hours * 3600e3);
-  if (!ex) await q("insert into pilot.v2_candidates(news_id,symbol,stage,score,components,risk,risk_detail,original_score,missing,required,size_pct,reason,mode,next_eval,expires_at) values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)",
-    [c.news_id, c.symbol, f.stage, f.score ?? null, JSON.stringify(f.components ?? null), f.risk ?? null, JSON.stringify(f.risk_detail ?? null), f.score ?? null, f.missing ?? null, f.required ?? null, f.size_pct ?? null, f.reason ?? null, f.mode, next, exp]);
+  if (!ex) await q("insert into pilot.v2_candidates(news_id,symbol,stage,score,components,risk,risk_detail,original_score,missing,required,size_pct,reason,mode,next_eval,expires_at,rubric) values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)",
+    [c.news_id, c.symbol, f.stage, f.score ?? null, JSON.stringify(f.components ?? null), f.risk ?? null, JSON.stringify(f.risk_detail ?? null), f.score ?? null, f.missing ?? null, f.required ?? null, f.size_pct ?? null, f.reason ?? null, f.mode, next, exp, profile.label]);
   else await q("update pilot.v2_candidates set stage=$3,score=$4,components=$5,risk=$6,risk_detail=$7,missing=$8,required=$9,size_pct=$10,reason=$11,mode=$12,last_eval=now(),next_eval=$13,original_score=coalesce(original_score,$14) where id=$1 and news_id=$2",
     [ex.id, c.news_id, f.stage, f.score ?? null, JSON.stringify(f.components ?? null), f.risk ?? null, JSON.stringify(f.risk_detail ?? null), f.missing ?? null, f.required ?? null, f.size_pct ?? null, f.reason ?? null, f.mode, next, f.score ?? null]);
 }
@@ -83,8 +83,8 @@ export async function runV2(mode: "shadow" | "live", ctx: Ctx) {
   const cands = await q<any>(
     `select s.*, n.publisher, n.url, n.evidence_url, n.title, n.published_at, n.id news_id, s.id sid, c.stage prev_stage, c.last_eval
        from pilot.signals s join pilot.news_items n on n.id=s.news_id
-       left join pilot.v2_candidates c on c.news_id=s.news_id and c.symbol=s.symbol
-      where s.quote_ok and s.direction='bullish' and n.published_at > now() - interval '${V2.max_age_hours + 24} hours'
+       left join pilot.v2_candidates c on c.news_id=s.news_id and c.symbol=s.symbol and c.rubric='${profile.label}'
+      where s.quote_ok and (s.direction='bullish' or ('${V2.allow_mixed}'='true' and s.direction in ('mixed','neutral') and (s.detail->>'net_positive')='true')) and n.published_at > now() - interval '${V2.max_age_hours + 24} hours'
         and (c.id is null or c.stage in ('watch','waiting_data','ready','shadow_buy')
              or (c.stage='skipped' and exists (select 1 from pilot.signals s2 where s2.symbol=s.symbol and s2.created_at > c.last_eval and s2.id<>s.id)))
         and (c.id is null or c.mode<>'live' or c.stage<>'bought')
@@ -103,6 +103,7 @@ export async function runV2(mode: "shadow" | "live", ctx: Ctx) {
       const ageMin = (Date.now() - eff.getTime()) / 60000;
       const fresh = freshnessScore(ageMin);
       if (fresh === 0) { await f("expired", { reason: `news expired (${(ageMin / 60).toFixed(1)}h since first tradable moment)` }); out.expired++; continue; }
+      // company-specific bearish signal after this one invalidates the thesis
       const bearish = await q1("select 1 from pilot.signals s join pilot.news_items n on n.id=s.news_id where s.symbol=$1 and s.direction='bearish' and s.quote_ok and s.created_at > $2 limit 1", [sym, c.created_at]);
       if (bearish) { await f("expired", { reason: "thesis invalidated by later adverse news" }); out.expired++; continue; }
       const relevance = +(det.relevance ?? 0), conf = +c.confidence, imp = +c.importance;
@@ -180,15 +181,15 @@ export async function runV2(mode: "shadow" | "live", ctx: Ctx) {
     const stop = Math.round(price * (1 - V2.exits.stop) * 100) / 100, target = Math.round(price * (1 + V2.exits.target) * 100) / 100;
     const cid = `al2-buy-${sym}-${sh(c.news_id)}`;
     const mk = r.base.components.market_detail;
-    const memo = `THESIS: ${c.reason}\nNEWS: "${c.title}" — ${c.publisher}, ${c.evidence_url ?? c.url}\nRUBRIC: ${V2.id} — opportunity ${r.score.toFixed(1)} (${r.b}), risk ${r.rk.score.toFixed(0)} (${r.rc}), allocation ${(r.al * 100).toFixed(1)}%\n` +
+    const memo = `PROFILE: ${profile.name}\nTHESIS: ${c.reason}\nNEWS: "${c.title}" — ${c.publisher}, ${c.evidence_url ?? c.url}\nRUBRIC: ${V2.id} (${profile.label}) — opportunity ${r.score.toFixed(1)} (${r.b}), risk ${r.rk.score.toFixed(0)} (${r.rc}), allocation ${(r.al * 100).toFixed(1)}%\n` +
       `COMPONENTS: importance ${r.base.components.importance}, source ${r.base.components.source}, confidence ${r.base.components.confidence.toFixed(0)}, relevance ${r.base.components.relevance}, market ${r.base.components.market.toFixed(0)} (rel perf ${mk.relperf.toFixed(0)}, rel vol ${mk.relvol.toFixed(0)}, stability ${mk.stability.toFixed(0)}), freshness ${r.base.components.freshness}\n` +
       `SIZE: ${qty} sh ≈ $${(qty * price).toFixed(0)} (${((qty * price) / ctx.acct.equity * 100).toFixed(1)}%; cap 10%)\nEXIT PLAN: broker stop ${stop} (-${(V2.exits.stop * 100).toFixed(1)}%), target ${target} (+${(V2.exits.target * 100).toFixed(1)}%), breakeven at +${(V2.exits.breakeven_at * 100).toFixed(1)}%, adverse news / thesis invalidation, max 3 trading days, final liquidation.`;
-    const t = await q1<any>(`insert into pilot.trades(symbol,status,news_id,publisher,news_url,reason,memo,qty,entry_price,stop_price,target_price,rules_version,rubric,score) values($1,'pending',$2,$3,$4,$5,$6,$7,$8,$9,$10,0,'V2',$11) returning id`,
-      [sym, c.news_id, c.publisher, c.evidence_url ?? c.url, c.reason, memo, qty, price, stop, target, r.score]);
+    const t = await q1<any>(`insert into pilot.trades(symbol,status,news_id,publisher,news_url,reason,memo,qty,entry_price,stop_price,target_price,rules_version,rubric,score) values($1,'pending',$2,$3,$4,$5,$6,$7,$8,$9,$10,0,$11,$12) returning id`,
+      [sym, c.news_id, c.publisher, c.evidence_url ?? c.url, c.reason, memo, qty, price, stop, target, profile.label, r.score]);
     try {
       const o = await alpaca.buyBracket(sym, qty, stop, target, cid);
       await q("update pilot.trades set buy_order_id=$2 where id=$1", [t.id, o.id]);
-      await q("insert into pilot.decisions(symbol,action,accepted,reason,news_id,detail) values($1,'buy',true,$2,$3,$4)", [sym, `V2 BUY ${qty} @~${price} (score ${r.score.toFixed(1)}, risk ${r.rk.score.toFixed(0)}): ${c.reason}`, c.news_id, JSON.stringify({ trade: t.id, rubric: "V2" })]);
+      await q("insert into pilot.decisions(symbol,action,accepted,reason,news_id,detail) values($1,'buy',true,$2,$3,$4)", [sym, `${profile.label} BUY ${qty} @~${price} (score ${r.score.toFixed(1)}, risk ${r.rk.score.toFixed(0)}): ${c.reason}`, c.news_id, JSON.stringify({ trade: t.id, rubric: profile.label })]);
       await fl("bought", { size_pct: (qty * price) / ctx.acct.equity, reason: `trade #${t.id}` });
       out.bought++; positions++; newToday++; cash -= qty * price; if (final) finalE++;
     } catch (e: any) { await q("update pilot.trades set status='failed', exit_reason=$2 where id=$1", [t.id, String(e.message).slice(0, 200)]); await fl("skipped", { reason: "broker rejected: " + String(e.message).slice(0, 100) }); }
@@ -205,6 +206,10 @@ export async function buildCtx(acct: any, positions: Position[], minutes: number
 
 /** Capacity monitor only: never relaxes safety or manufactures trades. */
 export async function capacity() {
+  const { dailyTarget } = await import("./target"); const t = await dailyTarget();
+  return { profile: (await import("./rubric")).profile.name, completed: t.completed, open: t.open, pending: t.pending, required: t.required, today_target: t.today_target, today_actual: t.today_actual, sessions_left: t.sessions_left, feasibility: t.feasibility, note: "planning only - no purchase is forced" };
+}
+async function capacityOld() {
   const done = +(await q1<any>("select count(*) n from pilot.trades where status='closed'"))!.n;
   const last = FIXED.LAST_DAY ?? nyDate();
   let days: string[] = []; try { days = await tradingDays(nyDate(), last); } catch {}

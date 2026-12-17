@@ -61,6 +61,9 @@ create table if not exists pilot.errors(id serial primary key, ts timestamptz de
 create table if not exists pilot.exec_tests(id serial primary key, ts timestamptz default now(), symbol text, side text, qty numeric, order_id text, client_order_id text, status text, fill_price numeric, filled_at timestamptz, submitted_at timestamptz, note text);
 alter table pilot.signals add column if not exists detail jsonb;
 alter table pilot.news_items add column if not exists evidence_url text;
+alter table pilot.v2_candidates add column if not exists rubric text default 'V2';
+alter table pilot.v2_candidates drop constraint if exists v2_candidates_news_id_symbol_key;
+create unique index if not exists v2_cand_uq on pilot.v2_candidates(news_id, symbol, rubric);
 alter table pilot.publisher_trust add column if not exists avg_return numeric;
 alter table pilot.trades add column if not exists rubric text default 'V1';
 alter table pilot.trades add column if not exists score numeric;
