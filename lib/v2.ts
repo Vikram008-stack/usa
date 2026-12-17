@@ -79,7 +79,10 @@ async function upsert(c: any, f: Record<string, any>) {
 /** Evaluate every live V2 candidate. mode 'shadow' records what V2 would do; 'live' also places orders. */
 export async function runV2(mode: "shadow" | "live", ctx: Ctx) {
   const out = { evaluated: 0, bought: 0, shadow_buy: 0, watch: 0, skipped: 0, expired: 0, waiting_data: 0 };
+  // one position per symbol: broker positions AND any open/pending/closing trade (orders not yet visible as positions)
   const held = new Set(ctx.positions.map((p) => p.symbol));
+  for (const r of await q<any>("select symbol from pilot.trades where status in ('open','pending','closing')")) held.add(r.symbol);
+  const taken = new Set<string>();
   const cands = await q<any>(
     `select s.*, n.publisher, n.url, n.evidence_url, n.title, n.published_at, n.id news_id, s.id sid, c.stage prev_stage, c.last_eval
        from pilot.signals s join pilot.news_items n on n.id=s.news_id
@@ -164,6 +167,7 @@ export async function runV2(mode: "shadow" | "live", ctx: Ctx) {
     const { c, sym } = r;
     const fl = (stage: string, extra: any = {}) => upsert(c, { ...r.base, stage, mode, ...extra });
     let blocked: string | null = null;
+    if (taken.has(sym) || held.has(sym)) { await fl("skipped", { reason: "symbol already bought this run or held (one position per symbol)" }); continue; }
     if (ctx.paused) blocked = "protection pause: " + ctx.paused;
     else if (!inPilot()) blocked = "outside pilot dates";
     else if (positions >= V2.caps.max_positions) blocked = "10 positions open";
@@ -191,7 +195,7 @@ export async function runV2(mode: "shadow" | "live", ctx: Ctx) {
       await q("update pilot.trades set buy_order_id=$2 where id=$1", [t.id, o.id]);
       await q("insert into pilot.decisions(symbol,action,accepted,reason,news_id,detail) values($1,'buy',true,$2,$3,$4)", [sym, `${profile.label} BUY ${qty} @~${price} (score ${r.score.toFixed(1)}, risk ${r.rk.score.toFixed(0)}): ${c.reason}`, c.news_id, JSON.stringify({ trade: t.id, rubric: profile.label })]);
       await fl("bought", { size_pct: (qty * price) / ctx.acct.equity, reason: `trade #${t.id}` });
-      out.bought++; positions++; newToday++; cash -= qty * price; if (final) finalE++;
+      taken.add(sym); out.bought++; positions++; newToday++; cash -= qty * price; if (final) finalE++;
     } catch (e: any) { await q("update pilot.trades set status='failed', exit_reason=$2 where id=$1", [t.id, String(e.message).slice(0, 200)]); await fl("skipped", { reason: "broker rejected: " + String(e.message).slice(0, 100) }); }
   }
   return out;
