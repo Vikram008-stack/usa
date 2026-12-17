@@ -47,7 +47,7 @@ export async function dailyTarget(): Promise<TargetState> {
   let feasibility: TargetState["feasibility"], note: string;
   if (completed >= TARGET.objective) { feasibility = "ACHIEVED"; note = "20 completed trades reached."; }
   else if (required > maxAchievable) { feasibility = "NOT ACHIEVABLE WITHIN CAPS"; note = `Even at maximum activity at most ${completed + open + pending + maxAchievable} trades can be completed (${maxAchievable} more purchases fit under the daily caps). The objective is not forced.`; }
-  else if (n && required / n > TARGET.pace_max) { feasibility = "STRETCH"; note = `Needs about ${(required / n).toFixed(1)} qualified purchases per remaining session; only possible if enough opportunities pass every rule.`; }
+  else if (n && (required / n > TARGET.pace_max || required >= maxAchievable - 1)) { feasibility = "STRETCH"; note = `Needs about ${(required / n).toFixed(1)} qualified purchases per remaining session; only possible if enough opportunities pass every rule.`; }
   else { feasibility = "ON TRACK"; note = n ? `About ${(required / n).toFixed(1)} purchases per remaining session, if enough opportunities qualify.` : "No sessions left."; }
   return { objective: TARGET.objective, completed, open, pending, required, today, sessions, today_target: todayActual + todayRemaining, today_actual: todayActual, today_remaining: todayRemaining,
     sessions_left: n, max_achievable: maxAchievable, position_room: positionRoom, feasibility, feasibility_note: note, behind_pace: todayRemaining > 0 };

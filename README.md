@@ -47,3 +47,17 @@ Daily report ~7:30 ET (6:00 pm IST) once per day, plus a final wrap-up after the
 **Database:** `db/schema.sql` (also auto-applied by the app on first use).
 
 **Setup:** copy `.env.example` to `.env.local`, fill values, `npm i`, `npm run dev`; deploy with `vercel --prod`. Scheduler options: GitHub Actions (`docs/cycle.yml.txt` → `.github/workflows/`), Vercel Cron (`vercel.json`), or Supabase pg_cron calling `/api/cycle` with `Authorization: Bearer <CRON_SECRET>`. Inbound mail webhook: `POST /api/inbound`.
+
+## Rubrics (versioned; V1 live by default)
+
+- **V1** `ANCHORLINE_V1` — production baseline (fixed ~90-name list, pass/fail gates, +6%/-3%).
+- **V2** `ANCHORLINE_V2_OPPORTUNITY` — scored opportunity engine (verified universe, watchlist, risk-scaled sizing).
+- **V3** `ANCHORLINE_V3_LENIENT` — experimental: min relevance 60 / confidence 0.55 / importance 4, score weights 25/20/20/15/10/10,
+  bands 80/70/60/50, smaller allocations (5/4, 3.5/2.5, 2/1.5 %), ranking 75/15/10, exits tested at +1.5/-0.75, +2/-1, +3/-1.5 with breakeven +1%.
+  Mixed/neutral news is considered only when the AI cites a demonstrable positive company-specific implication.
+- While V1 is live, V3 runs in **shadow** (decisions logged on `/karthik`, no orders). Switch with kv `rubric_active` or env `RUBRIC=V1|V2|V3`.
+- Safety rules are identical in every version and are not parameters: paper only, 10%/company, 25%/sector, 5% cash, 10 positions, 8 new/day (4 on the final day),
+  spread <= 0.4%, price > $5, fresh quote, loss/drawdown pauses, 3-trading-day maximum hold, final-day liquidation.
+- **Daily purchase target** (`lib/target.ts`): objective 20 completed trades, paced 5-7 purchases per session; recalculated from the database on every cycle and page load.
+  It only widens discovery (more articles analysed, 5-minute reassessment while behind). It never lowers a threshold or forces a purchase.
+- Replay of V1/V2/V3 on identical data: `docs/REPLAY_V1_V2_V3.md` (`scripts/replay.ts`).
